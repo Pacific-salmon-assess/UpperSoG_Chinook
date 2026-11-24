@@ -1291,7 +1291,7 @@ ggsave(file.path("figures", "SMSE", pop,
 
 ##### Trade-off plot
 # get historical catches:
-medAggCatch <- read.csv("data/CatchAgg.base.csv") %>%
+medAggCatch <- read.csv("data/CatchAggRecent.base.csv") %>%
   filter(pop == "Adam") %>%
   pull(catch)
 
@@ -1311,200 +1311,40 @@ Sp_Catch <- val_sim %>%
   #   )
   # )
 
+
+
 # Get abundances and PNI of current ER and hatch prod = 1
 df <- val_sim %>%
   filter(variable %in% c("Natural Spawners", "Aggcatch")) %>%
   left_join(select(gr, u_preterminal, n_yearling, n)) %>%
   reshape2::dcast(u_preterminal + n_yearling ~ variable, value.var = "median")
 current <- df %>% filter(u_preterminal == round(UPTmed,2) & n_yearling == 1.0) %>%
-  rename(y = 'Natural Spawners', x = 'Aggcatch') %>% select(x, y)
+  rename(x = 'Natural Spawners', y = 'Aggcatch') %>% select(x, y)
 
 
 gto3 <- plot_tradeoff(
-  pm1 = Sp_Catch$`Aggcatch`,
-  pm2 = Sp_Catch$'Natural Spawners',
+  pm1 = Sp_Catch$'Natural Spawners',
+  pm2 = Sp_Catch$`Aggcatch`,
   x1 = factor(Sp_Catch$u_preterminal),
   # x2 = Sp_Catch$bin,
   # x2 = PNI_NS$n_yearling,
-  xlab = "Aggregate catch (median)",
-  ylab = "Natural spawners (median)",
+  xlab = "Natural spawners (median)",
+  ylab = "Aggregate catch (median)",
   x1lab = "Pre-terminal\nexploitation\nrate",
   # x2lab = "Relative\nhatchery\nproduction"
 ) +
-  geom_vline(xintercept = medAggCatch, linetype = 3) + # median historical total catch
-  geom_hline(yintercept = Sgen, linetype = 3) + # SMSY
-  geom_hline(yintercept = SMSY85, linetype = 4) + # SMSY
-  geom_point(size = 3) +
+  geom_hline(yintercept = medAggCatch, linetype = 3) + # median historical total catch
+  geom_vline(xintercept = Sgen, linetype = 3) + # SMSY
+  geom_vline(xintercept = SMSY85, linetype = 4) + # SMSY
+  geom_point(size = 2) +
   scale_shape_manual(values = 16) +
-  # geom_point(data = current, aes(x=current$x,y=current$y), shape = 18, size = 3)
-  annotate("point", x = current$x, y = current$y, shape = 18, size = 5)
+  annotate("point", x = current$x, y = current$y, shape = 1, size = 5) +
+  theme(
+    legend.title = element_text(size = 6),    # legend labels
+    legend.text = element_text(size = 6),    # legend labels
+    legend.key.size = unit(0.4, "cm")        # size of legend symbols/keys
+  )
 
 # Have to use geom_point is I want to add a legend for the diamone (current), but can't get it working mabybe beucase I'm layering several geom_points?
 ggsave(file.path("figures", "SMSE", pop, paste0("gto3_", pop, file_suffix, ".png")), gto3,
-       height = 7, width = 7)
-
-#### Trade-off figures
-# Not implemented
-if(FALSE){
-  val_sim2 <- val_sim %>%
-    left_join(select(gr, IRER, pNOB_target, n, Letter, Number, fs, MM, MSF_T)) %>%
-    mutate(rows = paste0(ifelse(MM, "MM", "no MM"), ifelse(MSF_T, ", MSF_T", ", no MSF_T")),
-           cols = paste0(fs, " fs")) %>%
-    mutate(rows = factor(rows, unique(rows)))
-  g <- val_sim2 %>%
-    tradeoff_grid(xname = "Natural Spawners", yname = "PNI", xlim = c(0, 12000), ylim = c(0, 1), ncol = 3) +
-    theme(panel.spacing = unit(0, "in")) +
-    geom_vline(xintercept = 1500, linetype = 3) +
-    geom_hline(yintercept = 0.5, linetype = 3)
-  ggsave(file.path("figures", "SMSE", "tradeoff_PNI_sp.png"), g, width = 5, height = 5)
-
-  val_prob2 <- val_prob %>%
-    left_join(select(gr, IRER, pNOB_target, n, Letter, Number, fs, MM, MSF_T)) %>%
-    mutate(rows = paste0(ifelse(MM, "MM", "no MM"), ifelse(MSF_T, ", MSF_T", ", no MSF_T")),
-           cols = paste0(fs, " fs")) %>%
-    mutate(rows = factor(rows, unique(rows))) %>%
-    mutate(median = value)
-  g <- val_prob2 %>%
-    tradeoff_grid(xname = "P_1500_NS", yname = "P_PNI50", xlim = c(0, 1), ylim = c(0, 1), ncol = 3, is_prob = TRUE) +
-    theme(panel.spacing = unit(0, "in")) +
-    geom_vline(xintercept = 0.5, linetype = 3) +
-    geom_hline(yintercept = 0.5, linetype = 3)
-  ggsave(file.path("figures", "SMSE", "tradeoff_prob.png"), g, width = 5, height = 5)
-
-  g <- val_sim2 %>%
-    tradeoff_grid(xname = "IR_Catch", yname = "PNI", xlim = c(0, 4000), ylim = c(0, 1), ncol = 3) +
-    geom_hline(yintercept = 0.5, linetype = 3) +
-    theme(panel.spacing = unit(0, "in")) +
-    labs(x = "In-river catch")
-  ggsave(file.path("figures", "SMSE", "tradeoff_PNI_IRC.png"), g, width = 5, height = 5)
-
-
-  g <- val_sim2 %>%
-    tradeoff_grid(xname = "Releases", yname = "PNI", xlim = c(0, 5), ylim = c(0, 1),
-                  ncol = 3, xlab = "Hatchery releases (100,000s)") +
-    geom_hline(yintercept = 0.5, linetype = 3) +
-    theme(panel.spacing = unit(0, "in"))
-  ggsave(file.path("figures", "SMSE", "tradeoff_PNI_rel.png"), g, width = 5, height = 5)
-
-
-  #### Revise tradeoff figure layout 1
-  g <- val_prob2 %>%
-    mutate(
-      pNOB_target = ifelse(is.na(pNOB_target), "NA", pNOB_target) |> factor(),
-      rows = ifelse(MSF_T, "MSF_T", "no MSF_T"),
-      rows = factor(rows, levels = unique(rows))
-    ) %>%
-    tradeoff_grid(xname = "P_1500_NS", yname = "P_PNI50", xlim = c(0, 1), ylim = c(0, 1), ncol = 3, is_prob = TRUE) +
-    geom_vline(xintercept = 0.5, linetype = 3) +
-    geom_hline(yintercept = 0.5, linetype = 3) +
-    theme(panel.spacing = unit(0, "in")) +
-    scale_colour_hue(labels = c("0.5" = "0.5 (MM)", "1" = "1 (MM)", "NA" = "NA (no MM)"))
-  ggsave(file.path("figures", "SMSE", "tradeoff_prob2.png"), g, width = 5, height = 4)
-
-  g <- val_sim2 %>%
-    mutate(
-      pNOB_target = ifelse(is.na(pNOB_target), "NA", pNOB_target) |> factor(),
-      rows = ifelse(MSF_T, "MSF_T", "no MSF_T"),
-      rows = factor(rows, levels = unique(rows))
-    ) %>%
-    tradeoff_grid(xname = "Natural Spawners", yname = "PNI", xlim = c(0, 12000), ylim = c(0, 1), ncol = 3) +
-    geom_vline(xintercept = 1500, linetype = 3) +
-    geom_hline(yintercept = 0.5, linetype = 3) +
-    theme(panel.spacing = unit(0, "in")) +
-    scale_colour_hue(labels = c("0.5" = "0.5 (MM)", "1" = "1 (MM)", "NA" = "NA (no MM)"))
-  ggsave(file.path("figures", "SMSE", "tradeoff_PNI_sp2.png"), g, width = 5, height = 4)
-
-
-  #### Revise tradeoff figure layout 2
-  g <- val_prob2 %>%
-    mutate(
-      pNOB_target = ifelse(is.na(pNOB_target), "NA", pNOB_target) |> factor(),
-      rows = ifelse(MSF_T, "MSF_T", "no MSF_T"),
-      rows = factor(rows, levels = unique(rows)),
-      cols = paste("IRER =", IRER)
-    ) %>%
-    tradeoff_grid(xname = "P_1500_NS", yname = "P_PNI50",
-                  x2 = "fs", x2lab = "Freshwater\nsurvival",
-                  xlim = c(0, 1), ylim = c(0, 1), is_prob = TRUE) +
-    geom_vline(xintercept = 0.5, linetype = 3) +
-    geom_hline(yintercept = 0.5, linetype = 3) +
-    theme(panel.spacing = unit(0, "in")) +
-    scale_colour_hue(labels = c("0.5" = "0.5 (MM)", "1" = "1 (MM)", "NA" = "NA (no MM)"))
-  ggsave(file.path("figures", "SMSE", "tradeoff_prob3.png"), g, width = 5, height = 4)
-
-  g <- val_sim2 %>%
-    mutate(
-      pNOB_target = ifelse(is.na(pNOB_target), "NA", pNOB_target) |> factor(),
-      rows = ifelse(MSF_T, "MSF_T", "no MSF_T"),
-      rows = factor(rows, levels = unique(rows)),
-      cols = paste("IRER =", IRER)
-    ) %>%
-    tradeoff_grid(xname = "Natural Spawners", yname = "PNI",
-                  x2 = "fs", x2lab = "Freshwater\nsurvival",
-                  xlim = c(0, 12000), ylim = c(0, 1)) +
-    geom_vline(xintercept = 1500, linetype = 3) +
-    geom_hline(yintercept = 0.5, linetype = 3) +
-    theme(panel.spacing = unit(0, "in")) +
-    scale_colour_hue(labels = c("0.5" = "0.5 (MM)", "1" = "1 (MM)", "NA" = "NA (no MM)"))
-  ggsave(file.path("figures", "SMSE", "tradeoff_PNI_sp3.png"), g, width = 5, height = 4)
-
-  #### Revise tradeoff figure layout 3 - revert to four rows but switch fw and IRER
-  g <- val_prob2 %>%
-    mutate(cols = paste("IRER =", IRER)) %>%
-    tradeoff_grid(xname = "P_1500_NS", yname = "P_PNI50",
-                  x2 = "fs", x2lab = "Freshwater\nsurvival",
-                  xlim = c(0, 1), ylim = c(0, 1), is_prob = TRUE) +
-    geom_vline(xintercept = 0.5, linetype = 3) +
-    geom_hline(yintercept = 0.5, linetype = 3) +
-    theme(panel.spacing = unit(0, "in")) +
-    scale_colour_hue(labels = c("0.5" = "0.5 (MM)", "1" = "1 (MM)", "NA" = "NA (no MM)"))
-  ggsave(file.path("figures", "SMSE", "tradeoff_prob3.png"), g, width = 5, height = 5)
-
-  g <- val_sim2 %>%
-    mutate(cols = paste("IRER =", IRER)) %>%
-    tradeoff_grid(xname = "Natural Spawners", yname = "PNI",
-                  x2 = "fs", x2lab = "Freshwater\nsurvival",
-                  xlim = c(0, 12000), ylim = c(0, 1)) +
-    geom_vline(xintercept = 1500, linetype = 3) +
-    geom_hline(yintercept = 0.5, linetype = 3) +
-    theme(panel.spacing = unit(0, "in"))
-  ggsave(file.path("figures", "SMSE", "tradeoff_PNI_sp3.png"), g, width = 5, height = 5)
-
-}
-
-# #### Plot Simulated CYER- Quang's archived plots
-# CYER_PT <- calc_CYER(SMSE_list[[1]], PT = TRUE)
-# CYER_T <- calc_CYER(SMSE_list[[1]], PT = FALSE)
-#
-# png("simulated_CYER.png", height = 6, width = 5, units = "in", res = 400)
-# par(mfrow = c(2, 1), mar = c(5, 4, 1, 1))
-# matplot(t(CYER_PT), type = "l", lty = 1, xlab = "Projection Year", ylab = "Preterminal CYER")
-# matplot(t(CYER_T), type = "l", lty = 1, xlab = "Projection Year", ylab = "Terminal CYER")
-# dev.off()
-
-
-# #### Plot maturity and exploitation rate at age ----
-# png("figures/SMSE/maturity_ER.png", height = 6, width = 3, units = "in", res = 400)
-# par(mfrow = c(3, 1), mar = c(5, 4, 1, 1))
-#
-# SOM <- SMSE_list[[1]]@Misc$SOM
-#
-# salmonMSE:::plot_Mjuv_RS(SOM@Hatchery[[1]]@p_mature_HOS[, , 1, ],
-#                          RS_names = c("Fed Fry", "Traditionals"), ylab = "Proportion mature")
-#
-# SOM@Harvest[[1]]@vulPT <- SMSE_list[[1]]@ExPT_NOS[, 1, , 30]
-#
-# salmonMSE:::plot_SOM(SOM@Harvest[[1]], "vulPT",
-#                      type = "age", nsim = SOM@nsim, maxage = SOM@Bio[[1]]@maxage,
-#                      proyears = SOM@proyears,
-#                      ylab = "Preterminal exploitation rate")
-#
-# SOM@Harvest[[1]]@vulT <- SMSE_list[[1]]@ExT_NOS[, 1, , 30]
-# salmonMSE:::plot_SOM(SOM@Harvest[[1]], "vulT",
-#                      type = "age", nsim = SOM@nsim, maxage = SOM@Bio[[1]]@maxage,
-#                      proyears = SOM@proyears,
-#                      ylab = "Terminal exploitation rate")
-#
-# dev.off()
-#
-#
+       height = 4.5, width = 5)

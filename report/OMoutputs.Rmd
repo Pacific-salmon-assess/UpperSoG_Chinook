@@ -91,16 +91,19 @@ knitr::include_graphics(here("figures", "SMSE", "QC", "gic2_QC.png"))
 
 - PNI declines with increases in pre-terminal ERs as spawner abundances decline, and PNI declines with increases in hatchery releases. A change from the current designation of "Integrated Hatchery" (PNI <0.5) to "Integrated Transition" (PNI<0.8 and >=0.5) could occur with reductions in hatchery releases to < 75% of current levels, and pre-terminal ERs < 15%.
 
+### Trade-off plots
+
+The relationship between spawner abundances and catches can be illustrated in a trade-off plot including various combinations of pre-terminal exploitation rates (colours) and hatchery production (symbols). Catches are maximized at intermediate pre-terminal exploitation rates and high hatchery production, and spawner abundances are maximized at low pre-terminal exploitation and high hatchery production.
+
+Under current pre-terminal exploitation and hatchery production levels (hollow circle), spawner abundances tended to below the candidate upper benchmark (85% of spawner abundances associated with average returns 2015-2024 assuming terminal exploitation at $U_MSY$, vertical dotted line), and catches above the median for the last 10 years (horizontal dotted line).
 
 ```{r QCtradeoff, fig.cap = ""}
 
-knitr::include_graphics(here("figures", "SMSE", "QC", "gto3_QC.png"))
+knitr::include_graphics(here("figures", "SMSE", "QC", "gto3_comb_QC.png"))
 
 ```
 
-### Trade-off plots
 
-The relationship between spawner abundances and catches can be illustrated in a trade-off plot including various combinations of pre-terminal ERs (colours) and hatchery production (symbols, binned into 6 groups). Catches are maximized at intermediate pre-terminal exploitation rates and high hatchery production, and spawner abundances are maximized at low pre-terminal exploitation and high hatchery production.
 
 ## Nimpkish
 
@@ -143,30 +146,23 @@ knitr::include_graphics(here("figures", "SMSE", "Nimpkish", "gic3_Nimpkish.png")
 
 ### Trade-off plots
 
-The relationship between spawner abundances and PNI can be illustrated in a trade-off plot including various combinations of pre-terminal ERs (colours) and hatchery production (symbols, binned into 6 groups).  Abundances are projected to be greater than  *S<sub>gen</sub>* (vertical dotted line) when pre-terminal ERs are approximately <0.42, and above 85% *S<sub>MSY</sub>* (vertical dot-dashed line) when pre-terminal ERs are approximately <0.3, though hatchery production also impacts abundances. It is possible to maintain PNI > 0.8 under most scenarios, except when hatchery production is > 150% of current production and pre-terminal ERs are >40%.
+High aggregate catches and high spawner abundances (above 85% *S<sub>MSY</sub>*) occur for intermediate pre-terminal exploitation (> 28-34%, depending on hatchery production). 
 
-```{r NimpkishTradeOff, fig.cap = ""}
-
-knitr::include_graphics(here("figures", "SMSE", "Nimpkish", "gto_Nimpkish.png"))
-
-```
-
-High catches above the historical median (dashed vertical line) and high PNI (above 0.8, dashed horizontal line) occur at intermediate to high pre-terminal ERs and hatchery releases < 150% of current levels.
-
-
-```{r NimpkishTradeOff2, fig.cap = ""}
-
-knitr::include_graphics(here("figures", "SMSE", "Nimpkish", "gto2_Nimpkish.png"))
-
-```
-
-High aggregate catches (above historical median) and high spawner abundances (above 85% *S<sub>MSY</sub>*) occur for intermediate pre-terminal ERs (~20-30%) and moderate to high hatchery releases (>100%). 
-
+Under current pre-terminal exploitation and hatchery production levels (hollow circle), spawner abundances tended to be above *S<sub>gen</sub>* (vertical dotted line) and 85% *S<sub>MSY</sub>* (vertical dot-dashed line), and catches below the median for the last 10 years (horizontal dotted line).
 
 ```{r NimpkishTradeOff3, fig.cap = ""}
 
-knitr::include_graphics(here("figures", "SMSE", "Nimpkish", "gto3_Nimpkish.png"))
-knitr::include_graphics(here("figures", "SMSE", "Nimpkish", "gto3_close_Nimpkish.png"))
+knitr::include_graphics(here("figures", "SMSE", "Nimpkish", "gto3_comb_Nimpkish.png"))
+
+```
+
+
+
+PNI tended to remain above be 0.8 (vertical dashed line) under all hatchery production levels except very high levels, >1.5 of current production. Increasing pre-terminal exploitation rates was associated with reduced PNI, but at current hatchery production levels, PNI >0.8 for all levels of pre-terminal exploitation rates explored here. 
+
+```{r NimpkishTradeOff2, fig.cap = ""}
+
+knitr::include_graphics(here("figures", "SMSE", "Nimpkish", "gto2_comb_Nimpkish.png"))
 
 ```
 
@@ -211,23 +207,20 @@ knitr::include_graphics(here("figures", "SMSE", "Salmon", "gic3_Salmon.png"))
 
 ### Trade-off plots
 
-For Salmon River, catches tend to be maximized and natural spawner abundances minimized at high pre-terminal ERs, with hatchery production having relatively little impact on catch.  PNI is highest under low hatchery production, but all scenarios were >0.8. Natural spawners were consistently above *S<sub>gen</sub>* (vertical dotted line) and 85% *S<sub>MSY</sub>* (vertical dot-dashed line). 
+For Salmon River, catches tend to be maximized and natural spawner abundances minimized at high pre-terminal exploitation rates, with hatchery production having relatively little impact on catch. PNI is highest under low hatchery production, but all scenarios were >0.8. Natural spawners were consistently above *S<sub>gen</sub>* (horizontal dotted line) and 85% *S<sub>MSY</sub>* (horizontal dot-dashed line). 
+
+Under current pre-terminal exploitation and hatchery production levels (hollow circle), spawner abundances tended to be far above *S<sub>gen</sub>* (vertical dotted line) and 85% *S<sub>MSY</sub>* (vertical dot-dashed line), and catches above the median for the last 10 years (horizontal dotted line).
+
 . 
 ```{r SalmonTradeOff, fig.cap = ""}
 
-knitr::include_graphics(here("figures", "SMSE", "Salmon", "gto_Salmon.png"))
+knitr::include_graphics(here("figures", "SMSE", "Salmon", "gto3_comb_Salmon.png"))
 
 ```
 
 ```{r SalmonTradeOff2, fig.cap = ""}
 
 knitr::include_graphics(here("figures", "SMSE", "Salmon", "gto2_Salmon.png"))
-
-```
-
-```{r SalmonTradeOf3, fig.cap = ""}
-
-knitr::include_graphics(here("figures", "SMSE", "Salmon", "gto3_Salmon.png"))
 
 ```
 
@@ -269,7 +262,7 @@ knitr::include_graphics(here("figures", "SMSE", "Adam", "gic2_Adam.png"))
 
 ### Trade-off plots
 
-For Adam River, catches tend to be maximized and natural spawner abundances minimized at high pre-terminal ERs, with hatchery production having relatively little impact on catch.  PNI is highest under low hatchery production, but all scenarios were >0.8. Natural spawners were consistently above *S<sub>gen</sub>* (vertical dotted line) and 85% *S<sub>MSY</sub>* (vertical dot-dashed line). 
+For Adam River, catches tend to be maximized and natural spawner abundances minimized at pre-terminal exploitation rates near 30%. Under current pre-terminal exploitation levels (hollow circle), spawner abundances tended to be above *S<sub>gen</sub>* (vertical dotted line) and 85% *S<sub>MSY</sub>* (vertical dot-dashed line), and catches above the median for the last 10 years (horizontal dotted line). 
 . 
 ```{r AdamTradeOff, fig.cap = ""}
 
@@ -310,31 +303,32 @@ knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic3_Agg.png"))
 
 ### Trade-off Plots
 
-Increasing pre-terminal ER from 0 to 38% result in increasing aggregate catch over all populations, but reduced spawner abundances to natural-dominated populations. However, spawner abundances remained above aggregate Sgen (vertical dotted line) and 85% SMSY (vertical dot-dashed line), until pre-terminal exploitation exceeded 48%. Increasing hatchery production resulted in increased catch and to a lesser extent, spawner abundances. Median aggregate catch from 2002-2024 is shown with the vertical dashed line. Black diamond is the projected natural spawner abundances and aggregate catch at current pre-terminal exploitation rates and hatchery releases.<!--CH comment: why is catch maximized at 38%, when UMSY = 32%? Is this becuase of hatchery contribution, allowing higher harvest? Am running simulations with zero hatch now)-->
+Increasing pre-terminal ER from 0 to 40% result in increasing aggregate catch over all populations, but reduced spawner abundances. Above 40%, both catches and spawner abundances declined. Increasing hatchery production resulted in increased catch and to a lesser extent, spawner abundances. Median aggregate catch from 2015-2024 is shown with the horizontal dashed line, and 85% of spawner abundances resulting from exploitation at UMSY is shown with a vertical dashed line. The open circle is the projected natural spawner abundances and aggregate catch at current pre-terminal exploitation rates and hatchery releases. Panel (a) shows hatchery production levels ranging from 0.5x to 2.0x current production levels in increments of 0.5, and panel (b) show hatchery production levels ranging from 0.7-1.3 in increments of 0.1. <!--CH comment: why is catch maximized at 38%, when UMSY = 32%? Is this becuase of hatchery contribution, allowing higher harvest? Am running simulations with zero hatch now)-->
 
 
 
 ```{r Aggfig_tradeoff1, fig.cap = ""}
 
-knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gto3_Agg.png"))
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gto1_Agg.png"))
 
 
 ```
 
-
+Probabilities of all natural-origin populations having PNI values above 0.8 were > 50% for projections with hatchery production at current levels and exploitation rates <= 0.46%. Probabilities above 50% were also possible in projections with hatchery production increased to up to 1.3x current values and current exploitation rates
 
 ```{r Aggfig_tradeoff2, fig.cap = ""}
 
 knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gto5_Agg.png"))
-knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gto5_Agg_close.png"))
 
 ```
 
 
+The proportion of hatchery-origin spawners increased with hatchery production (ranging from 0.1-0.35), and was independent of pre-terminal exploitation rates except at high exploitation rates >40%. pHOS is provided as a weighted average over all populations, and is provided as an aggregate measure of hatchery influence. <!--CH put figure in appendix, as it's not relevant for this analysis and is provided for future reference-->
+
 
 ```{r Aggfig_tradeoff3, fig.cap = ""}
 
-knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gto6.png"))
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gto6_Agg.png"))
 
 ```
 
@@ -342,7 +336,7 @@ knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gto6.png"))
 <!--CH omit:
 ### Sensitivity Analyses
 
-Distribution of marine surival to age-2 estimated from CWTs for Quinsam River, depicting the median (solid vertical line), lower sensitivity analyis (0.002, left dashed line) and upper sensistivity analysis (0.01, rigth dashed line). Lower values of marine surival below 0.002 resulted in population crashes when used in projections.
+Distribution of marine survival to age-2 estimated from CWTs for Quinsam River, depicting the median (solid vertical line), lower sensitivity analyis (0.002, left dashed line) and upper sensistivity analysis (0.01, rigth dashed line). Lower values of marine surival below 0.002 resulted in population crashes when used in projections.
 
 ```{r msurv_dist, out.width= "50%", fig.cap = ""}
 

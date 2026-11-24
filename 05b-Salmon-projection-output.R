@@ -18,53 +18,50 @@ samp <-  readRDS("CM/Salmon_10.22.26.base.rds")
 scenario <- "base"
 if (scenario !="base") {file_suffix <- paste0("_", scenario)} else {file_suffix <- ""}
 
-# folder_path <- "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/SingleAge/MedSRPars/NoEnroute" #a
-# folder_path <- "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/NoEnroute" #b
+# folder_path <- "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/SingleAge/MedSRPars/NoEnroute/Newphitau" #a
+# folder_path <- "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/MedSRPars/NoEnroute/Newphitau" #b
 # folder_path <- "figures/SMSE/Salmon/NoHatch/NonTV" #c
-# folder_path <- "figures/SMSE/Salmon/NoHatch" #d
+folder_path <- "figures/SMSE/Salmon/NoHatch" #d
 
 # folder_path <- "figures/SMSE/Salmon/NoHatch/NonTV/SingleFec"
 # folder_path <- "figures/SMSE/Salmon/NoHatch/SimpleFecVul/TF/SingleAge/NoEnroute"
+
+
+# SOM <- readRDS(file.path("SOM", "SOM_Salmon_base_noTV_SimpleFecVul_TF_SingleAge_MedSRPars_NoEnroute_Newphitau.rds"))
+# SOM <- readRDS(file.path("SOM", "SOM_Salmon_base_noTV_SimpleFecVul_TF_MedSRPars_NoEnroute_Newphitau.rds"))
+# SOM <- readRDS(file.path("SOM", "SOM_Salmon_base_noTV.rds"))
+SOM <- readRDS(file.path("SOM", "SOM_Salmon_base.rds"))
+
 
 if (!dir.exists(here::here(folder_path))) {
   dir.create(here::here(folder_path), recursive = TRUE)
 }
 
-# Report for Ricker SMSY
-# report <- salmonMSE:::get_report(samp)
-# d <- salmonMSE:::get_CMdata(samp@.MISC$CMfit)
-# year1 <- 2002
-# year <- year1 + seq(1, d$Ldyr) - 1
-
-
 
 # Identify scenarios and management options ----
 gr <- expand.grid(
-  # u_terminal = seq(0, 0.5, 0.02),# Add in FMSY
-  u_preterminal = seq(0, 0.5, 0.02),# Add in FMSY
+  # u_preterminal = seq(0, 0.5, 0.02),# For (a) and (b)
+  u_preterminal = seq(0, 0.7, 0.02),# for (c) and (d)
   n_yearling = 0
 )
-gr$n <- 1:length(gr$u_preterminal)
+gr$n <- 1:length(gr[,1])
 
 
 # Grab all model output ----
 # scenario_unique <- unique(gr$Option_name) # Represented by individual table
 SMSE_list <- lapply(gr$n, function(i) {
-  # SMSE <- readRDS(file.path("SMSE",pop, "NoHatch", "NonTV", "SimpleFecVul", "TF", "SingleAge", "MedSRPars", "NoEnroute", paste0(pop, i, ".rds")))
-  # SMSE <- readRDS(file.path("SMSE",pop, "NoHatch", "NonTV", "SimpleFecVul", "TF", "NoEnroute", paste0(pop, i, ".rds")))
-  # SMSE <- readRDS(file.path("SMSE",pop, "NoHatch", "NonTV",   paste0(pop, i, ".rds")))
-  # SMSE <- readRDS(file.path("SMSE",pop, "NoHatch", paste0(pop, i, ".rds")))
-
-  # SMSE <- readRDS(file.path("SMSE",pop, "NoHatch", "NonTV", "SingleFec", paste0(pop, i, ".rds")))
-  # SMSE <- readRDS(file.path("SMSE",pop, "NoHatch", "NonTV", "SingleFec", paste0(pop, i, ".rds")))
-  # SMSE <- readRDS(file.path("SMSE",pop, "NoHatch", "NonTV", "SingleFec", paste0(pop, i, ".rds")))
-  # SMSE <- readRDS(file.path("SMSE",pop, "NoHatch", "SimpleFecVul", "TF", "SingleAge", "NoEnroute",  paste0(pop, i, ".rds")))
+  # SMSE <- readRDS(file.path("SMSE",pop, "NoHatch", "NonTV", "SimpleFecVul", "TF", "SingleAge", "MedSRPars", "NoEnroute", "Newphitau", paste0("Salmon", i, ".rds")))
+  # SMSE <- readRDS(file.path("SMSE",pop, "NoHatch", "NonTV", "SimpleFecVul", "TF", "MedSRPars", "NoEnroute", "Newphitau", paste0("Salmon", i, ".rds")))
+  # SMSE <- readRDS(file.path("SMSE",pop, "NoHatch", "NonTV",   paste0("Salmon", i, ".rds")))
+  SMSE <- readRDS(file.path("SMSE",pop, "NoHatch", paste0("Salmon", i, ".rds")))
 
   return(SMSE)
 })
 
 # Performance metrics (all simulations at end of projection) ----
-y <- 29
+# Get last year of projection with data (if only single age at mat, be careful here)
+ngen <- floor(SOM@proyears / SOM@Bio@maxage)
+y <- ngen * SOM@Bio@maxage - SOM@Bio@maxage + 1#length(SMSE_list[[1]]@NOS[1,1,1,])y <-  29
 
 
 
@@ -120,7 +117,20 @@ df <- val_sim %>%
 #   rename(y = 'Natural Spawners', x = 'Aggcatch') %>% select(x, y)
 
 log_cr <- log(SOM@Bio@kappa)#rstan::extract(samp)[["log_cr"]]
-umsy <- calc_Umsy_Ricker(log_cr) %>% median() #- 0.0275
+
+if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/SingleAge/MedSRPars/NoEnroute/Newphitau"|
+   folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/MedSRPars/NoEnroute/Newphitau" ){
+  umsy <- calc_Umsy_Ricker(log_cr) %>% median() #- 0.0275
+
+}
+# If SOM includes PT exploitatoin, remove this from UMSY (i.e., an adjusted UMSY that accounts for constant Terminal ER)
+if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV" |
+   folder_path == "figures/SMSE/Salmon/NoHatch"){
+  SOM_UT <- readRDS(file.path("SOM", "SOM_Salmon_base.rds"))
+  UT <- SOM_UT@Harvest@u_terminal %>% median()
+  umsy <- calc_Umsy_Ricker(log_cr) %>% median() - UT
+}
+
 
 # In order to claculate SMSY, need to change inputs for phi to match new constant fecundity and mat, and update phi for new mat
 # the current SOM@BIO@phi and tau are consisttent with revisions to fec and mat, so will give incorrect SMSY values
@@ -155,16 +165,21 @@ gto3 <- plot_tradeoff(
   geom_point(size = 3) +
   scale_shape_manual(values = 16) +
   # annotate("point", x = current$x, y = current$y, shape = 18, size = 5)
-  annotate("point", x = rickerMSY$x, y = rickerMSY$y, shape = 8, size = 3)
+  annotate("point", x = rickerMSY$x, y = rickerMSY$y, shape = 8, size = 3) +
+  theme( legend.text = element_text(size = 8),
+         legend.title = element_text(size = 9),
+         legend.spacing.y = unit(0.001, "cm"),
+         legend.key.height = unit(0.4, "cm"))
+
   # annotate("point", x = sMSEMSY$x, y = sMSEMSY$y, shape = 6, size = 3)+
 
-if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/SingleAge/MedSRPars/NoEnroute"){
+if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/SingleAge/MedSRPars/NoEnroute/Newphitau"){
   gto3 <- gto3 +
     annotate( "text",  x = -Inf, y = Inf, label = "a",  hjust = -1,
                             vjust = 1.8, size = 4)
 }
 
-if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/NoEnroute"){
+if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/MedSRPars/NoEnroute/Newphitau"){
   gto3 <- gto3 +
     annotate( "text",  x = -Inf, y = Inf, label = "b",  hjust = -1,
               vjust = 1.8, size = 4)
@@ -182,21 +197,21 @@ if(folder_path == "figures/SMSE/Salmon/NoHatch"){
               vjust = 1.8, size = 4)
 }
 
-if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/SingleAge/MedSRPars/NoEnroute" |
+if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/SingleAge/MedSRPars/NoEnroute/Newphitau" |
   folder_path == "figures/SMSE/Salmon/NoHatch/NonTV"
 ) {
   gto3 <- gto3 +
     theme(legend.position = "none")
 }
 
-if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/SingleAge/MedSRPars/NoEnroute" |
-   folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/NoEnroute"
+if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/SingleAge/MedSRPars/NoEnroute/Newphitau" |
+   folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/MedSRPars/NoEnroute/Newphitau"
 ) {
   gto3 <- gto3 +
     xlab(NULL)
 }
 
-if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/NoEnroute" |
+if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/MedSRPars/NoEnroute/Newphitau" |
    folder_path == "figures/SMSE/Salmon/NoHatch"
 ) {
   gto3 <- gto3 +
@@ -205,21 +220,142 @@ if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/NoEnroute" 
 
 gto3
 
-# gto3_NoHatch_NonTV_SimpleFecVul_TF_SingleAge_MedSRPars_NoEnroute <- gto3 #a
-# gto3_NoHatch_NonTV_SimpleFecVul_TF_NoEnroute <- gto3  #b
+# gto3_NoHatch_NonTV_SimpleFecVul_TF_SingleAge_MedSRPars_NoEnroute_Newphitau <- gto3 #a
+# gto3_NoHatch_NonTV_SimpleFecVul_TF_MedSRPars_NoEnroute_Newphitau <- gto3  #b
 # gto3_NoHatch_NonTV <- gto3 # c
 # gto3_NoHatch <- gto3 # d
-
-# ggsave(file.path("figures", "SMSE", pop, "NoHatch",  paste0("gto3_NoHatch_", pop, file_suffix, ".png")), gto3,
+#
+# ggsave(file.path("figures", "SMSE", pop, "NoHatch",  "NonTV", "SimpleFecVul", "TF", "SingleAge", "MedSRPars", "NoEnroute", "Newphitau", paste0("gto3_NoHatch_", pop, file_suffix, "_NoHatch_NonTV_SimpleFecVul_TF_SingleAge_MedSRPars_NoEnroute_Newphitau.png")), gto3,
 #        height = 7, width = 7)
+# ggsave(file.path("figures", "SMSE", pop, "NoHatch",  "NonTV", "SimpleFecVul", "TF", "MedSRPars", "NoEnroute", "Newphitau", paste0("gto3_NoHatch_", pop, file_suffix, "_NoHatch_NonTV_SimpleFecVul_TF_MedSRPars_NoEnroute_Newphitau.png")), gto3,
+#        height = 7, width = 7)
+# ggsave(file.path("figures", "SMSE", pop, "NoHatch",  "NonTV", paste0("gto3_NoHatch_", pop, file_suffix, "_NoHatch_NonTV.png")), gto3,
+#        height = 7, width = 7)
+ # ggsave(file.path("figures", "SMSE", pop, "NoHatch",  paste0("gto3_NoHatch_", pop, file_suffix, "_NoHatch.png")), gto3,
+ #        height = 7, width = 7)
+
+gUmsy <- ggplot(Sp_Catch, aes(x=u_preterminal, y=Aggcatch)) +
+  geom_point() +
+  geom_line() +
+  theme_bw() +
+  theme(panel.grid = element_blank()) +
+  geom_point(size = 3) +
+  scale_shape_manual(values = 16) +
+  geom_vline(xintercept = umsy, linetype = "dashed") +
+  xlab("Terminal exploitaion rate") + #"Terminal exploitation rate"
+  ylab("Aggregate catch (median)")
+
+
+
+if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/SingleAge/MedSRPars/NoEnroute/Newphitau"){
+  gUmsy <- gUmsy +
+    annotate( "text",  x = -Inf, y = Inf, label = "a",  hjust = -1,
+              vjust = 1.8, size = 4)
+}
+
+if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/MedSRPars/NoEnroute/Newphitau"){
+  gUmsy <- gUmsy +
+    annotate( "text",  x = -Inf, y = Inf, label = "b",  hjust = -1,
+              vjust = 1.8, size = 4)
+}
+
+if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV"){
+  gUmsy <- gUmsy +
+    annotate( "text",  x = -Inf, y = Inf, label = "c",  hjust = -1,
+              vjust = 1.8, size = 4)
+}
+
+if(folder_path == "figures/SMSE/Salmon/NoHatch"){
+  gUmsy <- gUmsy +
+    annotate( "text",  x = -Inf, y = Inf, label = "d",  hjust = -1,
+              vjust = 1.8, size = 4)
+}
+
+
+
+# if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/SingleAge/MedSRPars/NoEnroute/Newphitau" |
+#    folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/MedSRPars/NoEnroute/Newphitau"
+# ) {
+#   gUmsy <- gUmsy +
+#     xlab(NULL)
+# }
+
+if(folder_path == "figures/SMSE/Salmon/NoHatch/NonTV/SimpleFecVul/TF/MedSRPars/NoEnroute/Newphitau" |
+   folder_path == "figures/SMSE/Salmon/NoHatch"
+) {
+  gUmsy <- gUmsy +
+    ylab(NULL)
+}
+
+gUmsy
+# gUmsy_NoHatch_NonTV_SimpleFecVul_TF_SingleAge_MedSRPars_NoEnroute_Newphitau <- gUmsy #a
+# gUmsy_NoHatch_NonTV_SimpleFecVul_TF_MedSRPars_NoEnroute_Newphitau <- gUmsy  #b
+# gUmsy_NoHatch_NonTV <- gUmsy # c
+# gUmsy_NoHatch <- gUmsy # d
+
+
+# assign(paste0("Sp_Catch_c_", pop), Sp_Catch)
+# assign(paste0("Sp_Catch_d_", pop), Sp_Catch)
+Sp_Catch_d_Salmon <- Sp_Catch_d_Salmon %>%
+  mutate(label = "Time-varying")
+
+Sp_Catch_c_Salmon <- Sp_Catch_c_Salmon %>%
+  mutate(label = "Non time-varying")
+
+Sp_Catch_comb <- rbind(Sp_Catch_c_Salmon, Sp_Catch_d_Salmon)
+
+gUmsy_c_d <- ggplot(Sp_Catch_comb, aes(x=u_preterminal, y=Aggcatch, group = as.factor(label), shape = as.factor(label))) +
+  geom_line() +
+  theme_bw() +
+  theme(panel.grid = element_blank()) +
+  geom_point(size = 3) +
+  scale_shape_manual(values = c(16, 1)) +
+  geom_vline(xintercept = umsy, linetype = "dashed") +
+  xlab("Pre-terminal exploitaion rate") +
+  ylab("Aggregate catch (median)") +
+  theme(legend.title = element_blank()) +
+  annotate( "text",  x = -Inf, y = Inf, label = "c",  hjust = -1,
+            vjust = 1.8, size = 4)
+
+
 
 if(FALSE){
-  gto3_com <- (gto3_NoHatch_NonTV_SimpleFecVul_TF_SingleAge_MedSRPars_NoEnroute  +
-                 gto3_NoHatch_NonTV_SimpleFecVul_TF_NoEnroute)/
-    (gto3_NoHatch_NonTV + gto3_NoHatch ) +
-    plot_layout(widths = c(1, 2))
+  gto3_com <- (gto3_NoHatch_NonTV_SimpleFecVul_TF_SingleAge_MedSRPars_NoEnroute_Newphitau  +
+                 gto3_NoHatch_NonTV_SimpleFecVul_TF_MedSRPars_NoEnroute_Newphitau)/
+    # plot_spacer() /
+    (gto3_NoHatch_NonTV + gto3_NoHatch )
+    # plot_layout(widths = c(1, 2)) +
+    # plot_layout(heights = c(1,0.5,1)) +
+    # plot_layout(guides = "collect")
 gto3_com
 ggsave(file.path("figures", "SMSE", pop, "NoHatch", paste0("gto3_combined", pop, file_suffix, ".png")), gto3_com,
        height = 7, width = 7)
+}
+
+if(FALSE){
+  gUmsy_com <- (gUmsy_NoHatch_NonTV_SimpleFecVul_TF_SingleAge_MedSRPars_NoEnroute_Newphitau  +
+                 gUmsy_NoHatch_NonTV_SimpleFecVul_TF_MedSRPars_NoEnroute_Newphitau)/
+    # plot_spacer() /
+    (gUmsy_NoHatch_NonTV + gUmsy_NoHatch )
+  # plot_layout(widths = c(1, 2)) +
+  # plot_layout(heights = c(1,0.5,1)) +
+  # plot_layout(guides = "collect")
+  gUmsy_com
+  ggsave(file.path("figures", "SMSE", pop, "NoHatch", paste0("gUmsy_combined", pop, file_suffix, ".png")), gUmsy_com,
+         height = 7, width = 7)
+}
+
+
+if(FALSE){
+  row2 <- (gUmsy_c_d + plot_spacer() +  plot_layout(widths = c(2, 1)))
+  gUmsy_com2 <- (gUmsy_NoHatch_NonTV_SimpleFecVul_TF_SingleAge_MedSRPars_NoEnroute_Newphitau  +
+                  gUmsy_NoHatch_NonTV_SimpleFecVul_TF_MedSRPars_NoEnroute_Newphitau)/
+    (row2)
+  # plot_layout(widths = c(1, 2)) +
+  # plot_layout(heights = c(1,0.5,1)) +
+  # plot_layout(guides = "collect")
+  gUmsy_com2
+  ggsave(file.path("figures", "SMSE", pop, "NoHatch", paste0("gUmsy_combined2", pop, file_suffix, ".png")), gUmsy_com2,
+         height = 7, width = 7)
 }
 

@@ -1222,7 +1222,21 @@ if(save.files){
 
 }
 
-# Tradeoff figure: aggregate total catch vs aggregate natural spawners ----
+#-------------------------------------------------------------------------------
+# Tradeoff figures
+
+# Tradeoff figure 1: aggregate total catch vs aggregate natural spawners
+
+# Get thresholds
+medAggCatch <- read.csv("data/CatchAggRecent.base.csv") %>% pull(catch)
+sum_medAggCatch <- sum(medAggCatch)
+
+USR_SMU <- read.csv( here(
+  "tables",
+  paste0("USR_SMU.base.csv"))) %>%
+  pull()
+
+
 Aggcatch_NS <- val_sim_tot %>%
   filter(variable %in% c("Aggcatch", "Natural Spawners")) %>%
   left_join(select(gr, u_preterminal, n_yearling, n)) %>%
@@ -1234,17 +1248,84 @@ Aggcatch_NS <- val_sim_tot %>%
       include.lowest = TRUE, right = TRUE
     )
   )
+Aggcatch_NS <- Aggcatch_NS %>% filter(n_yearling %in% c(0.5,1.0, 1.5, 2.0))
+
+# Get abundances and PNI of current ER and hatch prod = 1
+df <- val_sim_tot %>%
+  filter(variable %in% c("Natural Spawners", "Aggcatch")) %>%
+  left_join(select(gr, u_preterminal, n_yearling, n)) %>%
+  reshape2::dcast(u_preterminal + n_yearling ~ variable, value.var = "median")
+
+y.dum <- round(UPTmed,2)*100
+y.dum <- ifelse(y.dum %% 2 == 0, y.dum,
+                ifelse(UPTmed*100 > y.dum, y.dum + 1, y.dum - 1))
+
+current <- df %>% filter(u_preterminal == y.dum/100 & n_yearling == 1.0) %>%
+  rename(x = 'Natural Spawners', y = 'Aggcatch') %>% select(x, y)
+
+
 gto1 <- plot_tradeoff(
   pm1 = Aggcatch_NS$`Natural Spawners`,
   pm2 = Aggcatch_NS$Aggcatch,
   x1 = factor(Aggcatch_NS$u_preterminal),
-  x2 = Aggcatch_NS$bin,
+  x2 = factor(Aggcatch_NS$n_yearling),#bin,
   xlab = "Aggregate natural spawners (median)",
   ylab = "Aggregate catch (median)",
   x1lab = "Exploitation\nrate",
   x2lab = "Relative\nhatchery\nproduction"
-) +  scale_shape_manual(values = c(15, 3, 16, 4, 17, 8)) +
-  geom_point(size=2)
+) +  scale_shape_manual(values = c(15, 3, 16, 4)) +#, 17, 8)) +
+  geom_point(size=2) +
+  geom_hline(yintercept = sum_medAggCatch, linetype = 2) +
+  geom_vline(xintercept = USR_SMU[1], linetype = 2) +
+  annotate("point", x = current$x, y = current$y, shape = 1, size = 5) +
+  theme(
+    legend.title = element_text(size = 6),    # legend labels
+    legend.text = element_text(size = 6),    # legend labels
+    legend.key.size = unit(0.4, "cm")        # size of legend symbols/keys
+  ) +
+  annotate("text", x=-Inf, y=Inf , label = "(a)", hjust= -0.7, vjust= 2, size =4)
+
+
+# gto1 close up
+Aggcatch_NS <- val_sim_tot %>%
+  filter(variable %in% c("Aggcatch", "Natural Spawners")) %>%
+  left_join(select(gr, u_preterminal, n_yearling, n)) %>%
+  reshape2::dcast(u_preterminal + n_yearling ~ variable, value.var = "median") %>%
+  mutate(
+    bin = cut(
+      n_yearling, breaks = seq(0.5, 2.0, length.out = 7),
+      labels = c("50-75%", "75-100%", "100-125%", "125-150%", "150-175%", "175-200%"),
+      include.lowest = TRUE, right = TRUE
+    )
+  )
+Aggcatch_NS <- Aggcatch_NS %>%
+  filter(n_yearling %in% c(0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3))
+
+
+
+gto1_close <- plot_tradeoff(
+  pm1 = Aggcatch_NS$`Natural Spawners`,
+  pm2 = Aggcatch_NS$Aggcatch,
+  x1 = factor(Aggcatch_NS$u_preterminal),
+  x2 = factor(Aggcatch_NS$n_yearling), #bin,
+  xlab = "Aggregate natural spawners (median)",
+  ylab = "Aggregate catch (median)",
+  x1lab = "Exploitation\nrate",
+  x2lab = "Relative\nhatchery\nproduction"
+) +  scale_shape_manual(values = c(15, 3, 16, 4, 17, 8, 18)) +
+  geom_point(size=1) +
+  geom_hline(yintercept = sum_medAggCatch, linetype = 2) +
+  geom_vline(xintercept = USR_SMU[1], linetype = 2) +
+  annotate("point", x = current$x, y = current$y, shape = 1, size = 5) +
+  theme(
+    legend.title = element_text(size = 6),    # legend labels
+    legend.text = element_text(size = 6),    # legend labels
+    legend.key.size = unit(0.4, "cm")        # size of legend symbols/keys
+  ) +
+  annotate("text", x=-Inf, y=Inf , label = "(b)", hjust= -0.7, vjust= 2, size =4)
+
+gto1_comb <- gto1/gto1_close
+
 
 # Tradeoff figure: aggregate hatchery-origin catch vs aggregate natural spawners
 AggHOcatch_NS <- val_sim_tot %>%
@@ -1296,8 +1377,6 @@ df <- val_sim_tot %>%
 current$y <- df %>% filter(u_preterminal == y.dum/100 & n_yearling == 1.0) %>%
   rename(y = 'Aggcatch') %>% select(y) %>% pull(y)
 
-# medAggCatch <- read.csv("data/CatchAgg.base.csv") %>% pull(catch)
-# sum_medAggCatch <- sum(medAggCatch)
 
 Aggcatch_NS_nat <- val_sim_tot %>% # from val_sim_tot (all populations)
   filter(variable %in% c("Aggcatch")) %>%
@@ -1333,8 +1412,7 @@ gto3 <- plot_tradeoff(
 # Tradeoff figure 4: aggregate HO catch vs natural spawners from natural-
 # dominated systems ----
 
-medAggCatch <- read.csv("data/CatchAgg.base.csv") %>% pull(catch)
-sum_medAggCatch <- sum(medAggCatch)
+
 
 Aggcatch_NS_nat <- val_sim_tot %>% # from val_sim_tot (all populations)
   filter(variable %in% c("AggHOcatch")) %>%
@@ -1376,7 +1454,7 @@ df <- val_sim_tot %>%
   left_join(select(gr, u_preterminal, n_yearling, n)) %>%
   reshape2::dcast(u_preterminal + n_yearling ~ variable, value.var = "median")
 current <- df %>% filter(u_preterminal == y.dum/100 & n_yearling == 1.0) %>%
-  rename(x = 'Aggcatch', y = 'PNI80') %>% select(x,y)
+  rename(y = 'Aggcatch', x = 'PNI80') %>% select(x,y)
 # add current$x to plot at median catch line, as a diamong
 
 Aggcatch_PNI <- val_sim_tot %>% # from val_sim_tot (all populations)
@@ -1391,23 +1469,30 @@ Aggcatch_PNI <- val_sim_tot %>% # from val_sim_tot (all populations)
       include.lowest = TRUE, right = TRUE
     )
   )
-
+Aggcatch_PNI <- Aggcatch_PNI %>% filter(n_yearling %in% c(0.5, 1.0, 1.5, 2.0))
 
 gto5 <- plot_tradeoff(
-  pm1 = Aggcatch_PNI$Aggcatch,
-  pm2 = Aggcatch_PNI$PNI80,
+  pm1 = Aggcatch_PNI$PNI80,
+  pm2 = Aggcatch_PNI$Aggcatch,
   x1 = factor(Aggcatch_PNI$u_preterminal),
-  x2 = Aggcatch_PNI$bin,
-  xlab = "Aggregate catch (median)",
-  ylab = "Probability that PNI >0.8 for\nall 3 natural-dominated populations",
+  x2 = factor(Aggcatch_PNI$n_yearling), #bin,
+  xlab = "Probability that PNI >0.8 for\nall 3 natural-dominated populations",
+  ylab = "Aggregate catch (median)",
   x1lab = "Exploitation\nrate",
   x2lab = "Relative\nhatchery\nproduction"
 ) +
-  geom_vline(xintercept = sum_medAggCatch, linetype = 2) +
-  geom_hline(yintercept = 0.5, linetype = 2) +
-  geom_point(size = 3) +
-  scale_shape_manual(values = c(15, 3, 16, 4, 17, 8)) +
-  annotate("point", x = current$x, y = current$y, shape = 18, size = 5)
+  geom_hline(yintercept = sum_medAggCatch, linetype = 2) +
+  geom_vline(xintercept = 0.5, linetype = 2) +
+  geom_point(size = 2) +
+  scale_shape_manual(values = c(15, 3, 16, 4)) +#, 17, 8)) +
+  annotate("point", x = current$x, y = current$y, shape = 1, size = 5) +
+  theme(
+    legend.title = element_text(size = 6),    # legend labels
+    legend.text = element_text(size = 6),    # legend labels
+    legend.key.size = unit(0.4, "cm")        # size of legend symbols/keys
+  ) +
+  annotate("text", x=-Inf, y=Inf , label = "(a)", hjust= -0.7, vjust= 2, size =4)
+
 
   # Lines make this too messy
   # geom_line(aes(group = Aggcatch_PNI$n_yearling),
@@ -1423,21 +1508,30 @@ Aggcatch_PNI <- val_sim_tot %>% # from val_sim_tot (all populations)
   left_join(select(gr, u_preterminal, n_yearling, n)) %>%
   reshape2::dcast(u_preterminal + n_yearling ~ variable, value.var = "median") %>%
   filter(n_yearling %in% c(0.8, 0.9, 1.0, 1.1, 1.2))
+
 gto5_close <- plot_tradeoff(
-  pm1 = Aggcatch_PNI$Aggcatch,
-  pm2 = Aggcatch_PNI$PNI80,
+  pm1 = Aggcatch_PNI$PNI80,
+  pm2 = Aggcatch_PNI$Aggcatch,
   x1 = factor(Aggcatch_PNI$u_preterminal),
   x2 = factor(Aggcatch_PNI$n_yearling),
-  xlab = "Aggregate catch (median)",
-  ylab = "Probability that PNI >0.8 for\nall 3 natural-dominated populations",
+  xlab = "Probability that PNI >0.8 for\nall 3 natural-dominated populations",
+  ylab = "Aggregate catch (median)",
   x1lab = "Exploitation\nrate",
   x2lab = "Relative\nhatchery\nproduction"
 ) +
-  geom_vline(xintercept = sum_medAggCatch, linetype = 2) +
-  geom_hline(yintercept = 0.5, linetype = 2) +
-  geom_point(size = 3) +
-  scale_shape_manual(values = c(15, 3, 16, 4, 17, 8, 18)) +
-  annotate("point", x = current$x, y = current$y, shape = 18, size = 5)
+  geom_hline(yintercept = sum_medAggCatch, linetype = 2) +
+  geom_vline(xintercept = 0.5, linetype = 2) +
+  geom_point(size = 1) +
+  scale_shape_manual(values = c(3, 16, 4, 17, 8)) +
+  annotate("point", x = current$x, y = current$y, shape = 1, size = 5) +
+  theme(
+    legend.title = element_text(size = 6),    # legend labels
+    legend.text = element_text(size = 6),    # legend labels
+    legend.key.size = unit(0.4, "cm")        # size of legend symbols/keys
+  ) +
+  annotate("text", x=-Inf, y=Inf , label = "(b)", hjust= -0.7, vjust= 2, size =4)
+
+gto5_comb <- gto5/gto5_close
 
 
 # Tradeoff figure 6: aggregate catch vs total pHOS (weighted ave based on
@@ -1448,7 +1542,7 @@ df <- val_sim_tot %>%
   left_join(select(gr, u_preterminal, n_yearling, n)) %>%
   reshape2::dcast(u_preterminal + n_yearling ~ variable, value.var = "median")
 current <- df %>% filter(u_preterminal == y.dum/100 & n_yearling == 1.0) %>%
-  rename(x = 'Aggcatch', y = 'pHOS') %>% select(x,y)
+  rename(y = 'Aggcatch', x = 'pHOS') %>% select(x,y)
 # add current$x to plot at median catch line, as a diamong
 
 Aggcatch_pHOS <- val_sim_tot %>% # from val_sim_tot (all populations)
@@ -1464,27 +1558,34 @@ Aggcatch_pHOS <- val_sim_tot %>% # from val_sim_tot (all populations)
     )
   )
 
+Aggcatch_pHOS <- Aggcatch_pHOS %>% filter(n_yearling %in% c(0.5, 1.0, 1.5, 2.0))
 
 gto6 <- plot_tradeoff(
-  pm1 = Aggcatch_pHOS$Aggcatch,
-  pm2 = Aggcatch_pHOS$pHOS,
+  pm1 = Aggcatch_pHOS$pHOS,
+  pm2 = Aggcatch_pHOS$Aggcatch,
   x1 = factor(Aggcatch_pHOS$u_preterminal),
-  x2 = Aggcatch_pHOS$bin,
-  xlab = "Aggregate catch (median)",
-  ylab = "pHOS (weighted average over all populations)",
+  x2 = factor(Aggcatch_pHOS$n_yearling),#bin,
+  xlab = "pHOS (weighted average over all populations)",
+  ylab = "Aggregate catch (median)",
   x1lab = "Exploitation\nrate",
   x2lab = "Relative\nhatchery\nproduction"
 ) +
-  geom_vline(xintercept = sum_medAggCatch, linetype = 2) +
-  geom_point(size = 3) +
-  scale_shape_manual(values = c(15, 3, 16, 4, 17, 8)) +
-  annotate("point", x = current$x, y = current$y, shape = 18, size = 5)
+  geom_hline(yintercept = sum_medAggCatch, linetype = 2) +
+  geom_point(size = 2) +
+  scale_shape_manual(values = c(15, 3, 16, 4)) +#, 17, 8)) +
+  annotate("point", x = current$x, y = current$y, shape = 1, size = 5) +
+  theme(
+    legend.title = element_text(size = 6),    # legend labels
+    legend.text = element_text(size = 6),    # legend labels
+    legend.key.size = unit(0.4, "cm")        # size of legend symbols/keys
+  )
+
 
 
 if(save.files){
   ggsave(file.path("figures", "SMSE", "Aggregate",
                    paste0("gto1_Agg", file_suffix, ".png")),
-         gto1, height = 7, width = 7)
+         gto1_comb, height = 10, width = 6)
   ggsave(file.path("figures", "SMSE", "Aggregate",
                    paste0("gto2_Agg", file_suffix, ".png")),
          gto2, height = 7, width = 7)
@@ -1496,13 +1597,13 @@ if(save.files){
          gto4, height = 7, width = 7)
   ggsave(file.path("figures", "SMSE", "Aggregate",
                    paste0("gto5_Agg", file_suffix, ".png")),
-         gto5, height = 7, width = 7)
+         gto5_comb, height = 10, width = 6)
+  # ggsave(file.path("figures", "SMSE", "Aggregate",
+  #                  paste0("gto5_Agg_close", file_suffix, ".png")),
+         # gto5_close, height = 7, width = 7)
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("gto5_Agg_close", file_suffix, ".png")),
-         gto5_close, height = 7, width = 7)
-  ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("gto6", file_suffix, ".png")),
-         gto6, height = 7, width = 7)
+                   paste0("gto6_Agg", file_suffix, ".png")),
+         gto6, height = 4.5, width = 5)
 
 }
 

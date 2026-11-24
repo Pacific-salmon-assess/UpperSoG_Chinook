@@ -28,8 +28,8 @@ library(salmonMSE)
 
 # OM specificiations
 maxage <- 5
-nsim <- 500
-proyears <- 30
+nsim <- 500 #2
+proyears <- 30#100 #For single age-at-maturity use 100 years
 n_g <- 1
 year1 <- 2002 # from conditioning model
 msurv <- "base"#"base" #"low" #"high"
@@ -51,7 +51,7 @@ pars <- rstan::extract(ERM)
 matt <- sapply(report, getElement, "matt", simplify = "array") %>%
   aperm(c(1, 2, 4, 3))
 matt_avg <- apply(matt[seq((d$Ldyr - 4), d$Ldyr), , ,1], c(2,3), mean)
-# apply (matt_avg,1,median)
+#apply (matt_avg,1,median)
 
 
 ### Natural mortality - NOS ----
@@ -146,23 +146,46 @@ wt <- wt[sim_samp_long]
 length(wt)
 wt_mat <- matrix(exp(-wt), nsim, proyears)
 
+# # Use these phi and tau values when I change Mjuv, fec, p_mature
+# phi <- salmonMSE:::calc_phi(
+#   Mjuv = c(Mjuv_NOS[1,1,1,1], Mjuv_NOS[1,2,1,1],Mjuv_NOS[1,3,1,1],Mjuv_NOS[1,4,1,1]),
+#   p_mature = c(0,0,0,0,1),#matt.x,
+#   p_female = 1,
+#   fec = c(0,0,0,0,1),#rep(1,5),
+#   s_enroute = 1,
+#   n_g = 1,
+#   p_LHG = 1,
+#   output = c("egg")
+# )
+#
+# tau <- salmonMSE:::calc_phi(
+#   Mjuv = c(Mjuv_NOS[1,1,1,1], Mjuv_NOS[1,2,1,1],Mjuv_NOS[1,3,1,1],Mjuv_NOS[1,4,1,1]),
+#   p_mature = c(0,0,0,0,1),#matt.x,
+#   p_female = 1,
+#   fec = c(0,0,0,0,1),#rep(1,5),
+#   s_enroute = 1,
+#   n_g = 1,
+#   p_LHG = 1,
+#   output = c("spawner")
+# )
+
 
 Bio <- new(
   "Bio",
   maxage = maxage,
   n_g = n_g,
   p_LHG = 1,
-  p_mature = p_mature, #p_mature,# Includes random variability
+  p_mature = p_mature, #matt.x, #c(0,0,0,0,1), #p_mature,# Includes random variability
   # Freshwater survival and pre-spawn M included in habitat object
   SRrel = "Ricker",
   kappa = kappa,# Includes random variability
-  Smax = Smax,# Includes random variability
+  Smax = Smax, #median(Smax),# Includes random variability
   SRdev = wt_mat, # Matrix of egg-smolt annual deviations from Ricker curve
   phi = phi,
   tau = tau,
-  Mjuv_NOS = Mjuv_NOS, # Includes random variability in 1st year M
+  Mjuv_NOS = Mjuv_NOS, #c(Mjuv_NOS[1,1,1,1], Mjuv_NOS[1,2,1,1],Mjuv_NOS[1,3,1,1],Mjuv_NOS[1,4,1,1]),#rep(0,4),#Mjuv_NOS, # Includes random variability in 1st year M
   p_female = 1, # p_female specified in fecundity
-  fec = fec,#rep(mean(fec),5),#fec,
+  fec = fec, #rep(1,5),#c(0,0,0,0,1),# #rep(mean(fec),5),#fec,
   s_enroute = (1 - 0.1)# 1#M.  Clarke pers. comm. (2025), same as CM
 )
 
@@ -209,9 +232,10 @@ Harvest <- new(
   u_terminal = u_terminal,
   MSF_PT = FALSE,
   MSF_T = FALSE,
-  release_mort = c(0.1,0.1), # mark-selective fishery not included for this stock
-  vulPT = t(vulPT),#rep(1,5), #t(vulPT),
-  vulT = t(vulT) #rep(1,5)#t(vulT)
+  # release_mort = c(0.1,0.1), # mark-selective fishery not included for this stock
+  vulPT = t(vulPT),#rep(0,5), #t(vulPT),
+  vulT = t(vulT), #rep(1,5)#t(vulT)
+  maxE = 1e8
 )
 
 
@@ -300,6 +324,8 @@ Hatchery <- new(
   fitness_floor = 0.01
 )
 
+
+
 ### Historical object ----
 
 # Calculate Initial Njuv
@@ -319,6 +345,7 @@ Historical <- new(
   InitNjuv_NOS = Njuv_NOS,
   InitNjuv_HOS = Njuv_HOS
 )
+
 
 
 
@@ -375,5 +402,8 @@ SOM <- new("SOM",
            Hatchery = Hatchery,
            Harvest = Harvest,
            Historical = Historical)
-saveRDS(SOM, paste0("SOM/SOM_Salmon_", msurv, ".rds"))
 
+# saveRDS(SOM, paste0("SOM/SOM_Salmon_", msurv, "_noTV_SimpleFecVul_TF_SingleAge_MedSRPars_NoEnroute_Newphitau.rds"))
+# saveRDS(SOM, paste0("SOM/SOM_Salmon_", msurv, "_noTV_SimpleFecVul_TF_MedSRPars_NoEnroute_Newphitau.rds"))
+# saveRDS(SOM, paste0("SOM/SOM_Salmon_", msurv, "_noTV.rds"))
+saveRDS(SOM, paste0("SOM/SOM_Salmon_", msurv, ".rds"))

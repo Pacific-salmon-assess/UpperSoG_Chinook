@@ -58,7 +58,7 @@ if (!dir.exists(here::here(folder_path))) {
   dir.create(here::here(folder_path), recursive = TRUE)
 }
 
-write_figures <- TRUE #Toggle to true to write figures to file
+write_figures <- FALSE #Toggle to true to write figures to file
 
 # Input Conditioning Model results
 if (prod!="ensemble"){

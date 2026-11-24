@@ -206,12 +206,12 @@ val_sim <- val_sim_all %>%
     filter(Benchmark == "Sgen") %>%
     filter(Pop == pop) %>% select(med) %>% pull()
 
-#Sgen = 304
+#Sgen = 308
   P_Sgen_NOS <- sapply(SMSE_list, function(x, Sgen = 308) {
     val <- rowSums(x@NOS[, 1, , y]) >= 308
     mean(val)
   })
-#SMSY85 = 429
+#SMSY85 = 428
   P_Smsy85_NOS <- sapply(SMSE_list, function(x, SMSY = 428) {
     val <- rowSums(x@NOS[, 1, , y]) >= 428
     mean(val)
@@ -1447,7 +1447,7 @@ ggsave(file.path("figures", "SMSE", pop, paste0("gto_", pop, file_suffix, ".png"
 
 # PNI vs total catch
 # get historical catches
-medAggCatch <- read.csv("data/CatchAgg.base.csv") %>%
+medAggCatch <- read.csv("data/CatchAggRecent.base.csv") %>%
   filter(pop == "Salmon") %>%
   pull(catch)
 
@@ -1465,6 +1465,7 @@ PNI_Catch <- val_sim %>%
       include.lowest = TRUE, right = TRUE
     )
   )
+PNI_Catch <- PNI_Catch %>% filter(n_yearling %in% c(0.5, 1.0, 1.5, 2.0))
 
 # Get abundances and PNI of current ER and hatch prod = 1
 df <- val_sim %>%
@@ -1472,30 +1473,36 @@ df <- val_sim %>%
   left_join(select(gr, u_preterminal, n_yearling, n)) %>%
   reshape2::dcast(u_preterminal + n_yearling ~ variable, value.var = "median")
 current <- df %>% filter(u_preterminal == round(UPTmed,2) & n_yearling == 1.0) %>%
-  rename(y = PNI, x = 'Aggcatch') %>% select(x, y)
+  rename(x = PNI, y = 'Aggcatch') %>% select(x, y)
 
 
 gto2 <- plot_tradeoff(
-  pm1 = PNI_Catch$`Aggcatch`,
-  pm2 = PNI_NS$PNI,
-  x1 = factor(PNI_NS$u_preterminal),
-  x2 = PNI_NS$bin,
+  pm1 = PNI_Catch$PNI,
+  pm2 = PNI_Catch$`Aggcatch`,
+  x1 = factor(PNI_Catch$u_preterminal),
+  x2 = factor(PNI_Catch$n_yearling),#PNI_NS$bin,
   # x2 = PNI_NS$n_yearling,
-  xlab = "Aggregate catch (median)",
-  ylab = "PNI (median)",
+  xlab = "PNI (median)",
+  ylab = "Aggregate catch (median)",
   x1lab = "Pre-terminal\nexploitation\nrate",
   x2lab = "Relative\nhatchery\nproduction"
 ) +
   # geom_hline(yintercept = 0.8, linetype = 2) + # PNI target
-  geom_vline(xintercept = medAggCatch, linetype = 3) + # median historical total catch
-  geom_point(size = 3) +
-  scale_shape_manual(values = c(15, 3, 16, 4, 17, 8)) +
+  geom_hline(yintercept = medAggCatch, linetype = 3) + # median historical total catch
+  geom_point(size = 2) +
+  scale_shape_manual(values = c(15, 3, 16, 4)) + #, 17, 8)) +
   # geom_point(data = current, aes(x=current$x,y=current$y), shape = 18, size = 3)
-  annotate("point", x = current$x, y = current$y, shape = 18, size = 5)
+  annotate("point", x = current$x, y = current$y, shape = 1, size = 5) +
+  theme(
+    legend.title = element_text(size = 6),    # legend labels
+    legend.text = element_text(size = 6),    # legend labels
+    legend.key.size = unit(0.4, "cm")        # size of legend symbols/keys
+  )
+
 
 # Have to use geom_point is I want to add a legend for the diamone (current), but can't get it working mabybe beucase I'm layering several geom_points?
 ggsave(file.path("figures", "SMSE", pop, paste0("gto2_", pop, file_suffix, ".png")), gto2,
-       height = 7, width = 7)
+       height = 4.5, width = 5)
 
 
 # Spawners vs total catch
@@ -1513,37 +1520,88 @@ Sp_Catch <- val_sim %>%
     )
   )
 
+Sp_Catch <- Sp_Catch %>% filter(n_yearling %in% c(0.5, 1.0, 1.5, 2.0))
+
+
 # Get abundances and PNI of current ER and hatch prod = 1
 df <- val_sim %>%
   filter(variable %in% c("Natural Spawners", "Aggcatch")) %>%
   left_join(select(gr, u_preterminal, n_yearling, n)) %>%
   reshape2::dcast(u_preterminal + n_yearling ~ variable, value.var = "median")
 current <- df %>% filter(u_preterminal == round(UPTmed,2) & n_yearling == 1.0) %>%
-  rename(y = 'Natural Spawners', x = 'Aggcatch') %>% select(x, y)
+  rename(x = 'Natural Spawners', y = 'Aggcatch') %>% select(x, y)
 
 
 gto3 <- plot_tradeoff(
-  pm1 = Sp_Catch$`Aggcatch`,
-  pm2 = Sp_Catch$'Natural Spawners',
+  pm1 = Sp_Catch$'Natural Spawners',
+  pm2 = Sp_Catch$`Aggcatch`,
   x1 = factor(Sp_Catch$u_preterminal),
-  x2 = Sp_Catch$bin,
+  x2 = factor(Sp_Catch$n_yearling), #Sp_Catch$bin,
   # x2 = PNI_NS$n_yearling,
-  xlab = "Aggregate catch (median)",
-  ylab = "Natural spawners (median)",
+  xlab = "Natural spawners (median)",
+  ylab = "Aggregate catch (median)",
   x1lab = "Pre-terminal\nexploitation\nrate",
   x2lab = "Relative\nhatchery\nproduction"
 ) +
-  geom_vline(xintercept = medAggCatch, linetype = 3) + # median historical total catch
-  geom_hline(yintercept = Sgen, linetype = 3) + # SMSY
-  geom_hline(yintercept = SMSY85, linetype = 4) + # SMSY
-  geom_point(size = 3) +
+  geom_hline(yintercept = medAggCatch, linetype = 3) + # median historical total catch
+  geom_vline(xintercept = Sgen, linetype = 3) + # SMSY
+  geom_vline(xintercept = SMSY85, linetype = 4) + # SMSY
+  geom_point(size = 2) +
   scale_shape_manual(values = c(15, 3, 16, 4, 17, 8)) +
   # geom_point(data = current, aes(x=current$x,y=current$y), shape = 18, size = 3)
-  annotate("point", x = current$x, y = current$y, shape = 18, size = 5)
+  annotate("point", x = current$x, y = current$y, shape = 1, size = 5) +
+  theme(
+    legend.title = element_text(size = 6),    # legend labels
+    legend.text = element_text(size = 6),    # legend labels
+    legend.key.size = unit(0.4, "cm")        # size of legend symbols/keys
+  ) +
+  annotate("text", x=-Inf, y=Inf , label = "(a)", hjust= -0.7, vjust= 2, size =4)
 
 # Have to use geom_point is I want to add a legend for the diamone (current), but can't get it working mabybe beucase I'm layering several geom_points?
 ggsave(file.path("figures", "SMSE", pop, paste0("gto3_", pop, file_suffix, ".png")), gto3,
        height = 7, width = 7)
+
+
+
+# Spawners vs total catch: close up around current
+Sp_Catch <- val_sim %>%
+  filter(variable %in% c("Natural Spawners", "Aggcatch")) %>%
+  left_join(select(gr, u_preterminal, n_yearling, n)) %>%
+  reshape2::dcast(u_preterminal + n_yearling ~ variable, value.var = "median") %>%
+  filter(n_yearling %in% c(0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3))
+
+gto3_close <- plot_tradeoff(
+  pm1 = Sp_Catch$'Natural Spawners',
+  pm2 = Sp_Catch$`Aggcatch`,
+  x1 = factor(Sp_Catch$u_preterminal),
+  x2 = factor(Sp_Catch$n_yearling),
+  # x2 = PNI_NS$n_yearling,
+  xlab = "Natural spawners (median)",
+  ylab = "Aggregate catch (median)",
+  x1lab = "Pre-terminal\nexploitation\nrate",
+  x2lab = "Relative\nhatchery\nproduction"
+) +
+  geom_hline(yintercept = medAggCatch, linetype = 3) + # median historical total catch
+  geom_vline(xintercept = Sgen, linetype = 3) + # SMSY
+  geom_vline(xintercept = SMSY85, linetype = 4) + # SMSY
+  geom_point(size = 1) +
+  scale_shape_manual(values = c(15, 3, 16, 4, 17, 8, 18)) +
+  annotate("point", x = current$x, y = current$y, shape = 1, size = 5) +
+  theme(
+    legend.title = element_text(size = 6),    # legend labels
+    legend.text = element_text(size = 6),    # legend labels
+    legend.key.size = unit(0.4, "cm")        # size of legend symbols/keys
+  )+
+  annotate("text", x=-Inf, y=Inf , label = "(b)", hjust= -0.7, vjust= 2, size =4)
+
+
+# Have to use geom_point is I want to add a legend for the diamone (current), but can't get it working mabybe beucase I'm layering several geom_points?
+ggsave(file.path("figures", "SMSE", pop, paste0("gto3_close_", pop, file_suffix, ".png")), gto3_close,
+       height = 7, width = 7)
+
+gto3_comb <- gto3/gto3_close
+ggsave(file.path("figures", "SMSE", pop, paste0("gto3_comb_", pop, file_suffix, ".png")), gto3_comb,
+       height = 8, width =5)
 
 # #### Plot Simulated CYER- Quang's archived plots
 # CYER_PT <- calc_CYER(SMSE_list[[1]], PT = TRUE)

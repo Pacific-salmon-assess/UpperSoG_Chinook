@@ -98,9 +98,45 @@ if (prod != "ensemble"){
     )
     ERM_Adam <- ERM_Adam_base
 
-  }
+}
 
+# Salmon River
+year1 <- 2002
+d <- salmonMSE:::get_CMdata(ERM_Salmon@.MISC$CMfit)
+year <- year1 + seq(1, d$Ldyr) - 1
+year_borrow <- seq(max(year) - 9, max(year) - 5)
 
+df <- salmonMSE:::.CM_ER(report_Salmon, type = "T", r =1 , brood = FALSE,
+                             index_AEQ = match(year_borrow, year))
+ER_Salmon <- apply(df, 2, median, na.rm=T)
+
+# Woss River
+year1 <- 2001
+d <- salmonMSE:::get_CMdata(ERM_Woss@.MISC$CMfit)
+year <- year1 + seq(1, d$Ldyr) - 1
+year_borrow <- seq(max(year) - 9, max(year) - 5)
+
+df <- salmonMSE:::.CM_ER(report_Woss, type = "T", r =1 , brood = FALSE,
+                         index_AEQ = match(year_borrow, year))
+ER_Woss <- apply(df, 2, median, na.rm=T)
+
+ER_Salmon_diff <- round(median(ER_Woss - ER_Salmon)*100)/100
+
+# When I used QC as the basis, results were negigiliby differnt than using Woss as the basis
+# # Q/C
+# ERM_QC <- readRDS(paste0("CM/QuinsamCampbell_10.22.26.", prod, ".rds"))
+# report_QC <- salmonMSE:::get_report(ERM_QC)
+# year1 <- 1984
+# d <- salmonMSE:::get_CMdata(ERM_QC@.MISC$CMfit)
+# year <- year1 + seq(1, d$Ldyr) - 1
+# year_borrow <- seq(max(year) - 9, max(year) - 5)
+#
+# df <- salmonMSE:::.CM_ER(report_QC, type = "T", r =1 , brood = FALSE,
+#                          index_AEQ = match(year_borrow, year))
+# ER_QC <- apply(df, 1, median, na.rm=T)[19:41] %>% median(na.rm = T)
+#
+# ER_Salmon_diff <- ER_QC - ER_Salmon
+# ER_Woss_diff <- ER_QC - ER_Woss
 
   # Define functions for calculating Umsy, Srep, and Heq, and extracting alpha
   # and beta values from conditioning model output ----------------------------
@@ -120,6 +156,8 @@ if (prod != "ensemble"){
 
     Seq = (alpha - (-log(1-U)))/beta
 
+    Seq[Seq < 0]  <- 0
+
     return(Seq)
   }
 
@@ -130,6 +168,8 @@ if (prod != "ensemble"){
     Seq = (alpha - (-log(1-U)))/beta
 
     Heq = (Seq * exp(alpha-(beta*Seq))) - Seq
+
+    Heq[Heq < 0]  <- 0
 
     return(Heq)
   }
@@ -196,11 +236,12 @@ if (prod != "ensemble"){
 
   # Parameter distributions for each population ----------------------------------
 
+  # To return to original case, set ER_Salmon_diff to zero below
   pop_params <- tribble(
-    ~pop, ~a_dat, ~beta_dat,
-    "Adam", get_alpha_s(report_Adam, ERM_Adam),  get_beta_s(report_Adam, ERM_Adam),
-    "Salmon", get_alpha_s(report_Salmon, ERM_Salmon),  get_beta_s(report_Salmon, ERM_Salmon),
-    "Nimpkish", get_alpha_s(report_Woss, ERM_Woss),  get_beta_s(report_Woss, ERM_Woss))
+    ~pop, ~a_dat, ~beta_dat, ~uadj_dat,
+    "Adam", get_alpha_s(report_Adam, ERM_Adam),  get_beta_s(report_Adam, ERM_Adam), ER_Salmon_diff,
+    "Salmon", get_alpha_s(report_Salmon, ERM_Salmon),  get_beta_s(report_Salmon, ERM_Salmon), ER_Salmon_diff,
+    "Nimpkish", get_alpha_s(report_Woss, ERM_Woss),  get_beta_s(report_Woss, ERM_Woss),0)
 
 
 
@@ -210,13 +251,14 @@ if (prod != "ensemble"){
     mutate(
       data = list(
         tibble(
-          log_a =log(a_dat),
-          beta = beta_dat
+          log_a = log(a_dat),
+          beta = beta_dat,
+          uadj = uadj_dat
         ) |>
           crossing(U) |>
           mutate(
-            Seq = Seq(alpha = log_a, beta = beta, U = U),
-            Heq = Heq(alpha = log_a, beta = beta, U = U),
+            Seq = Seq(alpha = log_a, beta = beta, U = U - uadj),
+            Heq = Heq(alpha = log_a, beta = beta, U = U - uadj),
             Sgen = Sgen(alpha = log_a, beta =beta)
           )
       )
@@ -226,9 +268,9 @@ if (prod != "ensemble"){
   # Calculate CU-level Umsy
   umsy_vals <- pop_params |>
     unnest(data) |>
-    distinct(pop, log_a, beta) |>
-    mutate(umsy = Umsy(log_a)) |>
-    mutate(ugen = Ugen(log_a, beta))|>
+    distinct(pop, log_a, beta, uadj) |>
+    mutate(umsy = Umsy(log_a) + uadj) |>
+    mutate(ugen = Ugen(log_a, beta) + uadj) |>
     summarise(
       .by = pop,
       umsy_mid = median(umsy),
@@ -272,7 +314,9 @@ if (prod != "ensemble"){
       Seq = median(Seq),
       Heq_mid = median(Heq),
       Heq_lwr = quantile(Heq, 0.25),
-      Heq_upr = quantile(Heq, 0.75)
+      Heq_upr = quantile(Heq, 0.75),
+      Heq_lwr2sd = quantile(Heq, 0.025),
+      Heq_upr2sd = quantile(Heq, 0.975)
     ) |>
     mutate(
       umsy_mid = list(umsy_vals$umsy_mid),
@@ -327,6 +371,8 @@ if (prod != "ensemble"){
     # Heq and Smsy lower and upper bounds are reversed
     Smsy_upr = eq_sum_data$Seq[eq_sum_data$Heq_lwr == lwr_Heq_Smsy],
     Smsy_lwr = eq_sum_data$Seq[eq_sum_data$Heq_upr == upr_Heq_Smsy],
+    # Smsy_upr2sd = eq_sum_data$Seq[eq_sum_data$Heq_lwr2sd == lwr_Heq_Smsy],
+    # Smsy_lwr2sd = eq_sum_data$Seq[eq_sum_data$Heq_upr2sd == upr_Heq_Smsy],
     Heq_mid = mid_Heq_Smsy
   ) |>
     mutate(label = Smsy_mid)
@@ -339,6 +385,15 @@ if (prod != "ensemble"){
     right_join(tibble(U = as.character(seq(0, 0.95, by = 0.05)))) |>
     distinct(Seq, .keep_all = TRUE) |>
     mutate(U = as.numeric(U))
+
+  # Secondary U labels at 5% increments, where 0% is at ER_Salmon_diff
+  U_lab2 <- eq_sum_data |>
+    mutate(U= as.character(U)) |>
+    select(U, Seq) |>
+    right_join(tibble(U = as.character(seq(ER_Salmon_diff, 0.95, by = 0.05)))) |>
+    distinct(Seq, .keep_all = TRUE) |>
+    mutate(U = as.numeric(U) - ER_Salmon_diff) |>
+    filter(U <= 0.45) # Cut-off the 0.5 marker
 
 
   # Plot summarized data
@@ -430,7 +485,13 @@ if (prod != "ensemble"){
       ) +
       scale_x_continuous(
         labels = scales::comma,
-        expand = expansion(mult = c(0, 0))
+        expand = expansion(mult = c(0, 0)),
+        sec.axis = sec_axis(
+          transform = ~.,
+          name = "",
+          breaks = U_lab2$Seq,
+          labels = scales::percent(U_lab2$U)
+        )
       ) +
       scale_y_continuous(
         labels = scales::comma,
@@ -452,18 +513,53 @@ if (prod != "ensemble"){
       # Match axis title colour to corresponding line colour
       theme(
         axis.title.y.left = element_text(colour = "blue"),
-        axis.title.y.right = element_text(colour = "red"), #"black"), #
+        axis.title.y.right = element_text(colour = "red"),#"black")
       ) +
+      theme(
+        axis.text.x.top = element_text(
+          angle = 270,
+          hjust = 0,
+          vjust = 0,
+          size = 10
+        )
+      ) +
+      theme(
+        axis.text.x.top  = element_text(colour = "grey"),
+        axis.title.x.top = element_text(colour = "grey"),
+        axis.line.x.top  = element_line(colour = "white"),
+        axis.ticks.x.top = element_line(colour = "grey")
+      ) +
+
       #Hard coded order of populations
-      annotate(geom="text", x=5500, y=0.92*ratio,
-               label="Adam",
+      annotate(geom="text", x=5000, y=0.92*ratio,
+               label="Nimpkish",
                colour="red", size=3) +
-      annotate(geom="text", x=5000, y=1.8*ratio,
-               label="Salmon", colour="red",
+      annotate(geom="text", x=5000, y=1.95*ratio,
+               label="Adam", colour="red",
                size=3) +
       annotate(geom="text", x=3000, y=2.92*ratio,
-               label="Nimpkish", colour="red",
-               size=3)
+               label="Salmon", colour="red",
+               size=3) +
+      # Add label for secondary x axis
+      labs(
+        subtitle = "Adjusted ER for\nSalmon and\nAdam Rivers"
+      ) +
+      theme(
+        plot.subtitle = element_text(
+          hjust = 1.02,
+          vjust = -18,
+          size = 8,
+          colour = "grey50")
+      ) +
+      # Add text annotation that states midpoint and IQR of Smsy
+      annotate(
+        "text",
+        x = smsy_lab$label*2.1,
+        y = 3350,#smsy_lab$Heq_mid*1.55,
+        label = "Base ER (Nimpkish)",
+        colour = "grey50",
+        size = 3
+      )
 
   )
 
@@ -474,9 +570,9 @@ if (prod != "ensemble"){
     filename = here(
       "figures",
       paste0("R-PLOT_equilibrium_harvest_curves.", prod, ".png")
-      # "R-PLOT_equilibrium_harvest_curves_Ugen.png"
+      # paste0("R-PLOT_equilibrium_harvest_curves_Ugen.png")
     ),
-    height = 4.5,
+    height = 5.5,
     width = 7, units = "in"
   )
 
@@ -527,3 +623,34 @@ if (prod != "ensemble"){
     ),
     row.names = FALSE
   )
+
+
+
+  # Not used:
+  # inv_lambert_W0 <- function(y) {
+  #   y * exp(y)
+  # }
+
+  # loga_salmon_init <- get_alpha_s(report_Salmon, ERM_Salmon)
+  # loga_adam_init <- get_alpha_s(report_Adam, ERM_Adam)
+  # umsy_salmon_init <- Umsy(loga_salmon_init)
+  # umsy_adam_init <- Umsy(loga_adam_init)
+  # dum_salmon <- (1- umsy_salmon_init  - ER_Salmon_diff) > 0
+  # dum_adam <- (1- umsy_adam_init  - ER_Salmon_diff) > 0
+
+  # length(which(dum==FALSE))/length(dum) - 3.7%
+  # Calculate adjusted loga if UMSY is inflated by the difference in terminal ERs.
+  # This equation is UMSY Schueuerell equation, solving for alpha that is associated with U = UMSY + difference in terminal ERs with Woss River
+  # This is the producivity that would be reuqired if Salmon and Adam were exploited in the same terminal ERs.
+  # THe alternative is plot them without accounting for difference in terminal ERs, but then the top y-axis cannot be achieved for all 3 populations simulatneously
+  # THis way the y-axis is the exploitatoin experienced by Woss (and QC) that is measured by CWTs, given Salmon and Adam experience 7% less
+  # Then red lines for Adam and Salmon are on a different axis (need 3 axis labels)
+  # But the aggregate catch and aggregate MSY are relative to er on Woss/QC
+
+  # loga_salmon_adj <- 1 - log(inv_lambert_W0((1 - (umsy_salmon_init  + ER_Salmon_diff)[dum_salmon])))
+  # loga_adam_adj <- 1 - log(inv_lambert_W0((1 - (umsy_adam_init  + ER_Salmon_diff)[dum_adam])))
+
+  # No, I think alpha should be the same, but just with catches that are maximiszed that assume u-0.07, so zero until 7%, and higher after that assuming 7% = 0%
+  # Then red line should be at umsy for trheir respeciive yaxis.,  Where A+S can be plotted on Nipmkish frame with Umsy + 7%
+  # Start the plots at 7% for Nimkpkish, so shows lowest ER where S+A have zero ER, and non zero harvest for N.
+  # Plot assumes that A+S always have lower ER than Nimpkish, and that differential vulnerabilty is constant in nearshore waters

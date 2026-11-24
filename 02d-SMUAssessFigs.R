@@ -16,6 +16,10 @@
 # "tables/R-OUT_SMU_ref-pt_values_eq-trade-off.ensemble.csv"
 
 # Aggregated lower benchmarks:   'medlBench_Nat' (from 02-PopBenchFig.R)
+#  "tables/"BenchmarksSimple_NatPops.base.csv"
+#  "tables/"BenchmarksSimple_NatPops.low.csv"
+#  "tables/"BenchmarksSimple_NatPops.high.csv"
+#  "tables/"BenchmarksSimple_NatPops.ensemble.csv"
 # Aggregated upper benchmarks from Equilibrium Trade-off Analysis in file:
 #   "tables/R-OUT_SMU_ref-pt_values_eq-trade-off.base.csv"
 #   "tables/R-OUT_SMU_ref-pt_values_eq-trade-off.low.csv"
@@ -29,6 +33,13 @@
 # "tables/EmpiricalUSR.base.csv"
 # "tables/EmpiricalUSR.high.csv"
 # "tables/EmpiricalUSR.ensemble.csv"
+
+# USR for Quinsam/Campble and entire SMU
+  # "tables/USR_SMU.base.csv"
+  # "tables/USR_SMU.low.csv"
+  # "tables/USR_SMU.high.csv"
+  # "tables/USR_SMU.ensemble.csv"
+  # "tables/USR_QC.base.csv"
 
 # Four-panel figure for FSAR
 # File names:
@@ -53,10 +64,18 @@ library(here)
 #-------------------------------------------------------------------------------
 # INPUTS:
 
-prod <- "base"#"base","low", "high", "ensemble"
+prod <- "ensemble"#"base","low", "high", "ensemble"
 
 # Get aggregated lower benchmark:   'medlBench_Nat'
 # source(here("02-PopBenchFig.R"))
+
+
+# Get aggregated lower benchmark:
+medlBench_Nat <- read.csv( here(
+  "tables",
+  paste0("BenchmarksSimple_NatPops.", prod, ".csv"))) %>%
+  filter(Benchmark == "Sgen") %>% select("med") %>% sum()
+
 
 # Get aggregated upper benchmark:
 meduBench_Nat <- read.csv(
@@ -149,14 +168,160 @@ if(prod == "ensemble"){
 
 
 folder_path <- paste0("data/CMoutput/", prod)
+# Make folder for CM results, and put csv file there
 
 if (!dir.exists(here::here(folder_path))) {
   dir.create(here::here(folder_path), recursive = TRUE)
 }
 
-# Make folder for CM results, and put csv file there...
+#-------------------------------------------------------------------------------
+# Get USR for SMU that includes Q/C and natural-dominated systems
+#-------------------------------------------------------------------------------
+
+# First get returns to QC
+pop <- "QC"
+# ERM_QC <- readRDS(paste0("CM/QuinsamCampbell_10.22.26.", prod, ".rds"))
+report_QC <- salmonMSE:::get_report(ERM_QC)
+samp <- get(paste0("ERM_", pop))
+d <- salmonMSE:::get_CMdata(samp@.MISC$CMfit)
+year1 <- 1984
+
+report <- get(paste0("report_", pop))
+
+year <- year1 + seq(1, d$Ldyr) - 1
+year_borrow <- seq(max(year) - 9, max(year) - 5)
+
+r <- 1
+brood <- "FALSE" # Use Calendar Year
+index_AEQ <-   match(year_borrow, year)
+
+# Get QC returns from CM = AEQ PT and T catches + escapement, provided in Calendar Year
+return_list <- lapply(report, function(i) {
+
+  esc <- apply(i$escyear, 1:2, sum)
+  morts_PT <- apply(i$cyearPT, 1:2, sum)
+  morts_T <- apply(i$cyearT, 1:2, sum)
+
+  AEQ_PT <- salmonMSE:::calc_AEQ(i, index_AEQ = index_AEQ)[, , r] # Always by brood year
+  AEQ_T <- array(1, dim(esc))
+
+  if (brood) {
+    esc <- salmonMSE:::CY2BY(esc)
+    morts_PT <- salmonMSE:::CY2BY(morts_PT)
+    morts_T <- salmonMSE:::CY2BY(morts_T)
+    AEQ_PT2 <- AEQ_PT
+  } else {
+    AEQ_PT2 <- array(NA_real_, dim(esc)) # Re-index to align with calendar year
+    nt <- nrow(AEQ_PT2)
+    na <- ncol(AEQ_PT2)
+    for (t in 1:nt) {
+      for (a in 1:na) if (t-a+1>0) AEQ_PT2[t, a] <- AEQ_PT[t-a+1, a]
+    }
+  }
+  denom <- rowSums(morts_PT * AEQ_PT2 + morts_T * AEQ_T + esc)
+
+  if (type == "PT") {
+    num <- rowSums(morts_PT * AEQ_PT2)
+  } else if (type == "T") {
+    num <- rowSums(morts_T * AEQ_T)
+  } else {
+    num <- rowSums(morts_PT * AEQ_PT2 + morts_T * AEQ_T)
+  }
+
+  # list(ER = num/denom)
+  denom
+})
 
 
+ret_df <- as.data.frame(do.call(rbind, return_list)) %>%
+  apply(FUN= quantile, MARGIN = 2, probs = c(0.25, 0.5, 0.75), na.rm=T) %>%
+  t() %>% as.data.frame()
+ret_df$year <- year1:(year1 + d$Ldyr - 1)
+ret_df <- ret_df %>% rename(med = '50%', lwr='25%', upr='75%')
+
+
+med_ret_df <- as.data.frame(do.call(rbind, return_list))
+med_ret_df <- med_ret_df[,(d$Ldyr-9):d$Ldyr]
+med_ret_df <- med_ret_df %>%
+  apply(quantile, MARGIN = 1, probs = c(0.5), na.rm=T)
+med_ret <- quantile(med_ret_df, c(0.25, 0.5, 0.75),  na.rm= T) %>% as.numeric()
+
+# Plot time-series of returns, with average over the last 10 years, median over posterior samples
+theme_set(theme_bw())
+
+g_ret_QC <- ggplot(ret_df, aes(x=year, y=med)) +
+  geom_line()+
+  geom_ribbon(aes(ymin = lwr, ymax = upr), alpha = 0.1, color= NA,
+              show.legend = FALSE) +
+  ylab("Returns") +
+  xlab("Calendar year") +
+  geom_segment(
+    aes(x = (year1+d$Ldyr-1-9), y = med_ret[2],#mean(ret_df$med[(d$Ldyr-9):d$Ldyr]),
+        xend = (year1+d$Ldyr-1), yend =  med_ret[2]), #mean(ret_df$med[(d$Ldyr-9):d$Ldyr])),
+    linetype = "dashed",
+    linewidth = 1
+  )+ annotate(
+    "rect",
+    xmin = year1+d$Ldyr-1-9,
+    xmax = year1+d$Ldyr-1,
+    ymin = med_ret[1],
+    ymax = med_ret[3],
+    fill = "lightblue",
+    alpha = 0.4
+  )
+
+ggsave(file.path("figures", "CM", "QC_returns.png"), g_ret_QC,
+       height = 5, width = 7)
+
+
+Natpop_USR <- read.csv( here(
+  "tables",
+  paste0("R-OUT_SMU_ref-pt_values_eq-trade-off.", prod, ".csv"))) %>%
+  filter(variable == "Smsy") %>%
+  select(!variable)
+
+
+Umsy_full <- read.csv( here(
+  "tables",
+  paste0("R-OUT_SMU_ref-pt_values_eq-trade-off.", prod, ".csv"))) %>%
+  filter(variable == "Umsy")
+
+# USR = total ave returns to Q/C over the last 10 years multiplied by (1-UMSY),
+# i.e, the fish that would escape if that U was applied x 0.85 and add this to
+# the USR for natural dominated systems from equilibrium trade-off plots
+# (85% SMSY)
+# For lower 25% quantile of USR, pull the lower 25% quantile of returns and nat
+# pop USR with the upper 75% quantile of UMSY.
+USR_SMU <- NA
+USR_SMU[1] <- (median(med_ret_df)) * (1 - Umsy_full$mid) * 0.85 +
+  Natpop_USR$mid * 0.85
+USR_SMU[2] <- (quantile(med_ret_df, prob=0.25) ) * (1-Umsy_full$upr) * 0.85 +
+  Natpop_USR$lwr * 0.85
+USR_SMU[3] <- (quantile(med_ret_df, prob=0.75) ) * (1-Umsy_full$lwr) * 0.85 +
+  Natpop_USR$upr * 0.85
+
+QC_UB <- NA
+QC_UB[1] <- (median(med_ret_df)) * (1 - Umsy_full$mid) * 0.85
+QC_UB[2] <- (quantile(med_ret_df, prob=0.25) ) * (1-Umsy_full$upr) * 0.85
+QC_UB[3] <- (quantile(med_ret_df, prob=0.75) ) * (1-Umsy_full$lwr) * 0.85
+
+write.csv(USR_SMU, here(
+  "tables",
+  paste0("USR_SMU.", prod, ".csv")),
+  row.names = FALSE
+)
+
+write.csv(QC_UB, here(
+  "tables",
+  paste0("USR_QC.", prod, ".csv")),
+  row.names = FALSE
+)
+
+#-------------------------------------------------------------------------------
+# Now  plots aggregate time-series
+#-------------------------------------------------------------------------------
+
+# First get time-series for each populations
 for (pop in c("QC", "Woss", "Adam", "Salmon")){
 
   samp <- get(paste0("ERM_", pop))
@@ -229,6 +394,8 @@ for (pop in c("QC", "Woss", "Adam", "Salmon")){
 
 ts <- rbind(Timeseries_QC, Timeseries_Adam, Timeseries_Salmon, Timeseries_Woss)
 
+# ------------------------------------------------------------------------------
+# Now pull population-level time series together
 
 # Dataframe for catches
 
@@ -504,7 +671,8 @@ gspawners <- ggplot(spawners, aes(x = year, y = med, group = label)) +
   ) +
   geom_hline(yintercept= medlBench_Nat/1000, colour= "darkred", linetype= "dotted", linewidth=0.7) +
   geom_hline(yintercept= 0.85*meduBench_Nat/1000, colour= "darkgreen", linetype= "dashed", linewidth=0.7) +
-  geom_hline(yintercept= medspawners/1000, colour= "navyblue", linetype= "solid", linewidth=0.5, alpha=0.4) +
+  # geom_hline(yintercept= medspawners/1000, colour= "navyblue", linetype= "dashed", linewidth=0.5, alpha=0.4) +
+  geom_hline(yintercept= USR_SMU[1]/1000, colour= "navyblue", linetype= "solid", linewidth=0.5, alpha=0.4) +
   annotate(
     "rect",
     xmin = 2002, xmax = 2024,
@@ -520,7 +688,16 @@ gspawners <- ggplot(spawners, aes(x = year, y = med, group = label)) +
     fill = "darkgreen",
     color = NA,
     alpha = 0.15
+  ) +
+  annotate(
+    "rect",
+    xmin = 2002, xmax = 2024,
+    ymin = USR_SMU[2]/1000, ymax = USR_SMU[3]/1000,
+    fill = "darkblue",
+    color = NA,
+    alpha = 0.15
   )
+
 
 
 
