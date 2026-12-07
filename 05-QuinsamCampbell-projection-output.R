@@ -52,7 +52,7 @@ library(patchwork)
 samp <- readRDS("CM/QuinsamCampbell_10.22.26.base.rds")
 year1 <- 1984 # For Quinsam/Campbell
 save.files <- TRUE
-scenario <- "base"
+scenario <- "base" # Only Base Case plots (not other marine survivals)
 if (scenario !="base") {file_suffix <- paste0("_", scenario)} else {file_suffix <- ""}
 
 folder_path <- "figures/SMSE/QC"

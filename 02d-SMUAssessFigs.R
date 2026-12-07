@@ -64,7 +64,7 @@ library(here)
 #-------------------------------------------------------------------------------
 # INPUTS:
 
-prod <- "ensemble"#"base","low", "high", "ensemble"
+prod <- "base"#"base","low", "high", "ensemble"
 
 # Get aggregated lower benchmark:   'medlBench_Nat'
 # source(here("02-PopBenchFig.R"))
@@ -76,6 +76,15 @@ medlBench_Nat <- read.csv( here(
   paste0("BenchmarksSimple_NatPops.", prod, ".csv"))) %>%
   filter(Benchmark == "Sgen") %>% select("med") %>% sum()
 
+lwrlBench_Nat <-  read.csv( here(
+  "tables",
+  paste0("BenchmarksSimple_NatPops.", prod, ".csv"))) %>%
+  filter(Benchmark == "Sgen") %>% select("lwr_quart") %>% sum()
+
+uprlBench_Nat <-  read.csv( here(
+  "tables",
+  paste0("BenchmarksSimple_NatPops.", prod, ".csv"))) %>%
+  filter(Benchmark == "Sgen") %>% select("upr_quart") %>% sum()
 
 # Get aggregated upper benchmark:
 meduBench_Nat <- read.csv(
@@ -197,7 +206,7 @@ index_AEQ <-   match(year_borrow, year)
 
 # Get QC returns from CM = AEQ PT and T catches + escapement, provided in Calendar Year
 return_list <- lapply(report, function(i) {
-
+  type <- "All"
   esc <- apply(i$escyear, 1:2, sum)
   morts_PT <- apply(i$cyearPT, 1:2, sum)
   morts_T <- apply(i$cyearT, 1:2, sum)
@@ -629,7 +638,7 @@ gspawners <- ggplot(spawners, aes(x = year, y = med, group = label)) +
   scale_linetype_manual(
     values = c(
       Total = "solid",
-      Natural = "dashed"
+      Natural = 22
     )
   ) +
   scale_linewidth_manual(
@@ -716,6 +725,28 @@ UMSY_med <- UMSY_out %>% filter(variable == "Umsy") %>% pull(mid)
 UMSY_lwr <- UMSY_out %>% filter(variable == "Umsy") %>% pull(lwr)
 UMSY_upr <- UMSY_out %>% filter(variable == "Umsy") %>% pull(upr)
 
+# Salmon River
+year1 <- 2002
+d <- salmonMSE:::get_CMdata(ERM_Salmon@.MISC$CMfit)
+year <- year1 + seq(1, d$Ldyr) - 1
+year_borrow <- seq(max(year) - 9, max(year) - 5)
+
+df <- salmonMSE:::.CM_ER(report_Salmon, type = "T", r =1 , brood = FALSE,
+                         index_AEQ = match(year_borrow, year))
+ER_Salmon <- apply(df, 2, median, na.rm=T)
+
+# Woss River
+year1 <- 2001
+d <- salmonMSE:::get_CMdata(ERM_Woss@.MISC$CMfit)
+year <- year1 + seq(1, d$Ldyr) - 1
+year_borrow <- seq(max(year) - 9, max(year) - 5)
+
+df <- salmonMSE:::.CM_ER(report_Woss, type = "T", r =1 , brood = FALSE,
+                         index_AEQ = match(year_borrow, year))
+ER_Woss <- apply(df, 2, median, na.rm=T)
+
+ER_Salmon_diff <- round(median(ER_Woss - ER_Salmon)*100)/100
+
 gER <- ggplot(ts_ER, aes(x = year, y = med, group = Pop, colour = Pop,
                             fill = Pop)) +
   geom_line(size = 1) +
@@ -744,17 +775,26 @@ gER <- ggplot(ts_ER, aes(x = year, y = med, group = Pop, colour = Pop,
     legend.background = element_blank(),
     legend.key = element_blank()
   ) +
-  geom_hline(yintercept = UMSY_med, colour = "grey40", linetype = "dashed",
+  geom_hline(yintercept = UMSY_med, colour = "#3EBA62", linetype = "dashed",
              linewidth = 0.6)+
   annotate(
     "rect",
     xmin = 1988, xmax = 2024,
     ymin = UMSY_lwr, ymax = UMSY_upr,
-    fill = "darkgrey",
+    fill = "#3EBA62",
     color = NA,
-    alpha = 0.3
+    alpha = 0.1
+  ) +
+  geom_hline(yintercept = UMSY_med - ER_Salmon_diff, colour = "#E379B6", linetype = "dashed",
+             linewidth = 0.6)+
+  annotate(
+    "rect",
+    xmin = 1988, xmax = 2024,
+    ymin = UMSY_lwr - ER_Salmon_diff, ymax = UMSY_upr - ER_Salmon_diff,
+    fill = "#E379B6",
+    color = NA,
+    alpha = 0.1
   )
-
 
 # + theme(legend.position = "none")
 gER
@@ -768,7 +808,7 @@ grec <- ggplot(recruits, aes(x = year, y = med, group = label)) +
   scale_linetype_manual(
     values = c(
       Total = "solid",
-      Natural = "dashed"
+      Natural = 22
     )
   ) +
   scale_linewidth_manual(

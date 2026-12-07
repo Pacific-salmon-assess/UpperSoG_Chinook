@@ -25,7 +25,7 @@ pop <- "Nimpkish"
 samp <- readRDS("CM/Woss_10.22.26.base.rds")
 year1 <- 2001 # For Nimpkish/Woss
 save.files <- TRUE
-scenario <- "base"
+scenario <- "base" # Only Base Case plots (not other marine survivals)
 if (scenario !="base") {file_suffix <- paste0("_", scenario)} else {file_suffix <- ""}
 
 folder_path <- "figures/SMSE/Nimpkish"
@@ -42,7 +42,7 @@ nOM <- nrow(gr)
 # scenario_unique <- unique(gr$Option_name) # Represented by individual table
 
 SMSE_list <- lapply(gr$n, function(i) {
-  SMSE <- readRDS(file.path("SMSE",pop, paste0(pop, i, ".rds")))
+  SMSE <- readRDS(file.path("SMSE",pop, paste0(pop, i, scenario, ".rds")))
 
   # Update PNI = 1 when there is no brood & pHOS = 0
   Brood <- SMSE@HOB[,,5,] + SMSE@NOB[,,5,]

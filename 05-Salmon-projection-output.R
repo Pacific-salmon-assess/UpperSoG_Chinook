@@ -606,12 +606,41 @@ UPTrange <-  UPT %>%
 UPTmed <- UPTrange[seq((d$Ldyr - 4),d$Ldyr), "50%"] %>%
   mean()
 
+
+# Get difference between Woss/Nimpkish and Salmon and Adam
+# Salmon River
+year1 <- 2002
+year <- year1 + seq(1, d$Ldyr) - 1
+year_borrow <- seq(max(year) - 9, max(year) - 5)
+
+df <- salmonMSE:::.CM_ER(report, type = "T", r =1 , brood = FALSE,
+                         index_AEQ = match(year_borrow, year))
+ER_Salmon <- apply(df, 2, median, na.rm=T)
+
+# Woss River
+ERM_Woss <- readRDS(paste0("CM/Woss_10.22.26.base.rds"))
+report_Woss <- salmonMSE:::get_report(ERM_Woss)
+
+year1 <- 2001
+d <- salmonMSE:::get_CMdata(ERM_Woss@.MISC$CMfit)
+year <- year1 + seq(1, d$Ldyr) - 1
+year_borrow <- seq(max(year) - 9, max(year) - 5)
+
+df <- salmonMSE:::.CM_ER(report_Woss, type = "T", r =1 , brood = FALSE,
+                         index_AEQ = match(year_borrow, year))
+ER_Woss <- apply(df, 2, median, na.rm=T)
+
+ER_Salmon_diff <- round(median(ER_Woss - ER_Salmon)*100)/100
+
 Umsy <- read.csv(  here(
   "tables",
   "R-OUT_SMU_ref-pt_values_eq-trade-off.base.csv"
 ) ) %>%
   filter(variable == "Umsy") %>%
   pull(mid)
+
+# Adjust UMSY from equil trade-off analysis for differential vul to ER
+Umsy <- Umsy - ER_Salmon_diff
 
 g <- val_sim %>%
   left_join(select(gr, u_preterminal, n_yearling, n)) %>%

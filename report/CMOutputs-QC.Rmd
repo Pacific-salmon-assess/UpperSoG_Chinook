@@ -43,7 +43,7 @@ d1 <- data.frame(
   Parameter = c("Historical years", "Age classes", "MCMC iterations"),
   Value = c(d$Ldyr, d$Nages, length(report))
 )
-kable(d1, caption = "Table B1. Projection parameters")
+kable(d1, caption = "Table B1. Conditional model input parameters")
 
 # ft <- flextable(d1) |>
 #     fontsize(size = 10, part = "all") |>
@@ -185,7 +185,14 @@ salmonMSE:::CM_fit_CWTcatch(report, d, PT = TRUE, year1, rs_names)
 ```
 
 
-```{r fit-cwt-esc, fig.cap="Figure B13. Observed coded wire tag escapement at age (points with dotted lines) and posterior predicted values (medians and 95% prediction interval)."}
+
+```{r fit-cwt-catt, fig.cap="Figure B13. Observed coded wire tag terminal catch at age (points with dotted lines) and posterior predicted values (medians and 95% prediction interval)."}
+salmonMSE:::CM_fit_CWTcatch(report, d, PT = FALSE, year1, rs_names)
+```
+
+
+
+```{r fit-cwt-esc, fig.cap="Figure B14. Observed coded wire tag escapement at age (points with dotted lines) and posterior predicted values (medians and 95% prediction interval)."}
 salmonMSE:::CM_fit_CWTesc(report, d, year1, rs_names)
 ```
 
@@ -214,7 +221,7 @@ gSRR
 ```
 
 
-```{r prod, fig.cap="Figure B15. Prior and posterior estimates of life-cycle productivity, recuits/spawner."}
+```{r prod, fig.cap="Figure B16. Prior and posterior estimates of life-cycle productivity, recuits/spawner."}
 # (paste("figures/", pop, "_priorpost.png", sep=""), g, height = 3.5, width = 6)
 file <-  paste0(pop, "_prod.png")
 
@@ -228,23 +235,23 @@ knitr::include_graphics(here(
 ```
 
 
-```{r Megg, fig.cap="Figure B16. Estimated egg-smolt instantaneous mortality rate (medians and 95% prediction interval)."}
+```{r Megg, fig.cap="Figure B17. Estimated egg-smolt instantaneous mortality rate (medians and 95% prediction interval)."}
 salmonMSE:::CM_Megg(report, year1, ci = TRUE, surv = FALSE)
 ```
 
 
 
-```{r vulPT, fig.cap="Figure B17. Posterior estimates of preterminal vulnerability at age (medians and 95% prediction interval)."}
+```{r vulPT, fig.cap="Figure B18. Posterior estimates of preterminal vulnerability at age (medians and 95% prediction interval)."}
 FPT <- sapply(report, getElement, "FPT")
 if (sum(FPT)) salmonMSE:::CM_vul(report, type = "vulPT")
 ```
 
-```{r CYER-PT, fig.cap="Figure B18. Return year preterminal exploitation rate at age (medians and 95% prediction interval)."}
+```{r CYER-PT, fig.cap="Figure B19. Return year preterminal exploitation rate at age (medians and 95% prediction interval)."}
 if (sum(FPT)) salmonMSE:::CM_ER(report, brood = FALSE, type = "PT", year1, r = d$r_matt)
 ```
 
 
-```{r matt-RY, fig.cap="Figure B19. Posterior estimates of maturity by age and return year (medians and 95% prediction interval). Dashed, horizontal lines represent prior means."}
+```{r matt-RY, fig.cap="Figure B20. Posterior estimates of maturity by age and return year (medians and 95% prediction interval). Dashed, horizontal lines represent prior means."}
 salmonMSE:::CM_maturity(report, d, year1, r = d$r_matt, brood = FALSE, rs_names = rs_names)
 ```
 

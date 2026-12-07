@@ -5,7 +5,7 @@ output:
     toc: true 
     toc_depth: 3
     toc_float: true
-date: "2026-11-02"
+date: "2026-12-04"
 ---
 
 ```{r setup, include=FALSE}
@@ -333,105 +333,119 @@ knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gto6_Agg.png"))
 ```
 
 
-<!--CH omit:
-### Sensitivity Analyses
 
-Distribution of marine survival to age-2 estimated from CWTs for Quinsam River, depicting the median (solid vertical line), lower sensitivity analyis (0.002, left dashed line) and upper sensistivity analysis (0.01, rigth dashed line). Lower values of marine surival below 0.002 resulted in population crashes when used in projections.
+## Sensitivity Analyses- Marine survial
 
-```{r msurv_dist, out.width= "50%", fig.cap = ""}
+Distribution of marine survival to age-2 estimated from CWTs for Quinsam River, depicting the median (solid vertical line), lower sensitivity analysis (0.002, left dashed line) and upper sensitivity analysis (0.01, right dashed line). Lower values of marine survival below 0.002 resulted in population crashes when used in projections.
 
-#knitr::include_graphics(here("figures","msurv_dist.png"))
+```{r msurv_dist, out.width= "50%", fig.cap = "Posterior distribution of mortality over the first marine year from the conditioning model. Solid vertical line is the median, and dashed vertical lines are lower and upper values used in sensitivity analyses to capture range of plausible values (0.02 and 0.1)."}
+
+knitr::include_graphics(here("figures","msurv_dist.png"))
 
 ```
 
 
-#### Sensitivity Analyses: Low Survival
+### Sensitivity Analyses: Low Survival
 
 Contour plots of performance metrics from projections assuming low marine survival rate to age-2 (mean = 0.002) summed over populations, as described in the figure caption for the base case.
 
 
-#### Key messages
-
 - Patterns are similar across pre-terminal ER and hatchery releases, but abundances are much lower, and catches are maximized at lower exploitation rates.
 
-- There is a low probability (0.11-0.33) that spawner abundances of natural-dominated populations are above *S<sub>gen</sub>* at current pre-terminal ER and hatchery release levels, and at *U<sub>MSY</sub>* exploitation rates (and current hatchery release levels). 
+- There is a low probability (0.11-0.33) that spawner abundances of natural-dominated populations are above *S<sub>gen</sub>* at current pre-terminal ER and hatchery release levels very low probability (0-0.1) that spawner abundances of natural-dominated populations are above 85% *S<sub>MSY</sub>* at current pre-terminal ER and hatchery release levels. 
 
-- There is a low probability (0.11-0.33) that spawner abundances of natural-dominated populations are above 85% *S<sub>MSY</sub>* at current pre-terminal ER and hatchery release levels, and a very low probability (0-0.10) at *U<sub>MSY</sub>* exploitation rates (and current hatchery release levels). 
-
-- The highest catches occur at high hatchery releases and moderate pre-terminal ERs, and are in similar in value to or lower than the lowest catches in the base case marine survival. The range of marine survival rates explored here has a larger impact on performance than varying pre-terminal ERs from 0-50% and hatchery releases from 50-150%.
+- The highest catches occur at high hatchery releases and moderate pre-terminal ERs, and are similar in value to or lower than the lowest catches in the base case marine survival. The range of marine survival rates explored here has a larger impact on performance than varying pre-terminal ERs from 0-50% and hatchery releases from 50-200%.
 
 
-```{r Aggfig_low, fig.cap = ""}
+```{r Aggfig-low, fig.cap = ""}
 
-#knitr::include_graphics(here("figures", "SMSE", "AggregateHatchRel50-150", "gic1_Agg_low.png"))
-#knitr::include_graphics(here("figures", "SMSE", "AggregateHatchRel50-150", "gic2_Agg_low.png"))
-#knitr::include_graphics(here("figures", "SMSE", "AggregateHatchRel50-150", "gic3_Agg_low.png"))
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic1_Agg.low.png"))
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic2_Agg.low.png"))
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic3_Agg.low.png"))
 
 ```
 
 
-#### Sensitivity Analyses: High Survival
+### Sensitivity Analyses: High Survival
 
 Contour plots of performance metrics from projections assuming high marine survival rate to age-2 (mean = 0.002) summed over populations, as described in the figure caption for the base case.
 
 
-#### Key messages
-
 - Patterns are similar across pre-terminal ER and hatchery releases, but abundances are much higher, and catches are maximized at higher exploitation rates (>50%).
 
-- There is a very high probability (0.90-1) that spawner abundances of natural-dominated populations are above *S<sub>gen</sub>* at current pre-terminal ER and hatchery release levels, and at *U<sub>MSY</sub>* exploitation rates (and current hatchery release levels). 
+- There are very high probabilities (0.90-1) that spawner abundances of natural-dominated populations are above *S<sub>gen</sub>* and  85% *S<sub>MSY</sub>* at current pre-terminal ER and hatchery release levels
 
-- There is a very probability (0.90-1) that spawner abundances of natural-dominated populations are above 85% *S<sub>MSY</sub>* at current pre-terminal ER and hatchery release levels, and at *U<sub>MSY</sub>* exploitation rates (and current hatchery release levels). 
-
-- The lowest catches occur at low hatchery releases and low pre-terminal ERs, and are in similar in value to or higher than the highest catches in the base case marine survival. As illustrated in the sensitivity analysis on low marine survival rates, the range of marine survival rates explored here has a larger impact on performance than varying pre-terminal ERs from 0-50% and hatchery releases from 50-150%.
+- The lowest catches occur at low hatchery releases and low pre-terminal ERs, and are in similar in value to or higher than the highest catches in the base case marine survival. As illustrated in the sensitivity analysis on low marine survival rates, the range of marine survival rates explored here has a larger impact on performance than varying pre-terminal ERs from 0-50% and hatchery releases from 50-200%.
 
 
-```{r Aggfig_high, fig.cap = ""}
+```{r Aggfig-high, fig.cap = ""}
 
-#knitr::include_graphics(here("figures", "SMSE", "AggregateHatchRel50-150", "gic1_Agg_high.png"))
-#knitr::include_graphics(here("figures", "SMSE", "AggregateHatchRel50-150", "gic2_Agg_high.png"))
-#knitr::include_graphics(here("figures", "SMSE", "AggregateHatchRel50-150", "gic3_Agg_high.png"))
-
-```
-
-End of omit-->
-
-
-<!--
-#### Sensitivity Analyses: Spawners
-
-Contour plots of performance metrics on spawner abundances across three marine survival sensitivity analyses (low = 0.002: first four panels, base case median = 0.003: second four panels, high = 0.01: third four panels).
-
-```{r Aggfig_gic1, fig.cap = ""}
-
-#knitr::include_graphics(here("figures", "SMSE", "AggregateHatchRel50-150", "gic1_Agg_low.png"))
-#knitr::include_graphics(here("figures", "SMSE", "AggregateHatchRel50-150", "gic1_Agg.png"))
-#knitr::include_graphics(here("figures", "SMSE", "AggregateHatchRel50-150", "gic1_Agg_high.png"))
-
-```
-
-#### Sensitivity Analyses: Returns and Catches
-
-Contour plots of performance metrics on returns, aggregate catches, pre-terminal catches, and terminal catches across three marine survival sensitivity analyses (low = 0.002: first four panels, base case median = 0.003: second four panels, high = 0.01: third four panels).
-
-```{r Aggfig_gic2, fig.cap = ""}
-
-#knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic2_Agg_low.png"))
-#knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic2_Agg.png"))
-#knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic2_Agg_high.png"))
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic1_Agg.high.png"))
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic2_Agg.high.png"))
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic3_Agg.high.png"))
 
 ```
 
 
-#### Sensitivity Analyses: Hatchery- and Natural-Origin  Catches
 
-Contour plots of performance metrics on hatchery- and natural-origin catches across three marine survival sensitivity analyses (low = 0.002: first four panels, base case median = 0.003: second four panels, high = 0.01: third four panels).
+### Sensitivity Analyses on Marine Survival: Trade-off plots
 
-```{r Aggfig_gic3, fig.cap = ""}
 
-#knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic3_Agg_low.png"))
-#knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic3_Agg.png"))
-#knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic3_Agg_high.png"))
+```{r Aggfig-msto1, fig.cap = "Trade-offs between median spawner abundances and aggregate catch (pre-terminal and terminal) in the last year of the projection for a range of pre-terminal exploitation rates and hatchery production levels (as a proportion of current 5-year average hatchery releases) under scenarios of (a) low marine survival, (b) moderate marine survival, (c) high marine survival. Vertical dashed line is the candidate USR and horizontal dashed line is the average aggregate catch over the period 2015-2024. Hollow circle is the pre-terminal exploitation and hatchery production in the most recent generation. "}
+
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gto1_Agg_ms.png"))
 
 ```
--->
+
+```{r Aggfig-msto5, fig.cap = "Trade-offs between the probability of all component populations having PNI values >0.8  and median catch in the last year of the projection for a range of pre-terminal exploitation rates and hatchery production levels (as a proportion of current 5-year average hatchery releases) under scenarios of (a) low marine survival, (b) moderate marine survival, (c) high marine survival. The vertical dashed line denotes 50% probability of all populations having PNI>0.8 and the horizontal dashed line is the average aggregate catch over the period 2015-2024. Hollow circle is the pre-terminal exploitation and hatchery production in the most recent generation."}
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gto5_Agg_ms.png"))
+
+```
+
+
+
+## Sensitivity Analyses- Terminal ERs
+
+Terminal exploitation rates were varied by half to double of current values for each population.
+
+
+### Sensitivity Analyses: Low Terminal ER
+
+Contour plots of performance metrics from projections assuming low terminal exploitation rates (half of current values) summed over populations, as described in the figure caption for the base case.
+
+```{r Aggfig-utlow, fig.cap = ""}
+
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic1_Agg.utlow.png"))
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic2_Agg.utlow.png"))
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic3_Agg.utlow.png"))
+
+```
+
+### Sensitivity Analyses: High Terminal ER
+
+Contour plots of performance metrics from projections assuming high terminal exploitation rates (double current values) summed over populations, as described in the figure caption for the base case.
+
+```{r Aggfig-uthigh, fig.cap = ""}
+
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic1_Agg.uthigh.png"))
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic2_Agg.uthigh.png"))
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gic3_Agg.uthigh.png"))
+
+```
+
+### Sensitivity Analyses on Terminal ER: Trade-off plots
+
+
+```{r Aggfig-utto1, fig.cap = "Trade-offs between median spawner abundances and aggregate catch (pre-terminal and terminal) in the last year of the projection for a range of pre-terminal exploitation rates and hatchery production levels (as a proportion of current 5-year average hatchery releases) under scenarios of (a) low terminal ER, (b) base case terminal ER, (c) high terminal ER. Vertical dashed line is the candidate USR and horizontal dashed line is the average aggregate catch over the period 2015-2024. Hollow circle is the pre-terminal exploitation and hatchery production in the most recent generation. "}
+
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gto1_Agg_ut.png"))
+
+```
+
+```{r Aggfig-utto5, fig.cap = "Trade-offs between the probability of all component populations having PNI values >0.8  and median catch in the last year of the projection for a range of pre-terminal exploitation rates and hatchery production levels (as a proportion of current 5-year average hatchery releases) under scenarios of (a) low terminal ER, (b) base case terminal ER, (c) high terminal ER. The vertical dashed line denotes 50% probability of all populations having PNI>0.8 and the horizontal dashed line is the average aggregate catch over the period 2015-2024. Hollow circle is the pre-terminal exploitation and hatchery production in the most recent generation."}
+knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gto5_Agg_ut.png"))
+
+```
+
+
+

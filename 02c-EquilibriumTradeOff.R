@@ -23,6 +23,7 @@
 # tables/R-OUT_SMU_ref-pt_values_eq-trade-off.low.csv,
 # tables/R-OUT_SMU_ref-pt_values_eq-trade-off.high.csv,
 # tables/R-OUT_SMU_ref-pt_values_eq-trade-off.ensemble.csv,
+# tables/R-OUT_SMU_par_values_eq-trade-off.base.csv,
 
 # Packages & libraries----------------------------------------------------------
 pkgs <- c("tidyverse", "here", "readxl", "janitor", "gsl")
@@ -624,6 +625,17 @@ ER_Salmon_diff <- round(median(ER_Woss - ER_Salmon)*100)/100
     row.names = FALSE
   )
 
+
+
+  # Save the output table of key values
+  write.csv(
+    par_vals,
+    here(
+      "tables",
+      paste0("R-OUT_SMU_par_values_eq-trade-off.", prod, ".csv")
+    ),
+    row.names = FALSE
+  )
 
 
   # Not used:

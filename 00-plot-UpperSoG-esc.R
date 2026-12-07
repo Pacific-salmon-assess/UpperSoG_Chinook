@@ -108,7 +108,7 @@ ggsave("figures/total_escapement.png", g, height = 6, width = 7)
 png(here("figures", "escapements.png"))
 par(mfrow = c(2, 2))
 
-ERM <- readRDS("CM/QuinsamCampbell_09.29.26.base.rds")
+ERM <- readRDS("CM/QuinsamCampbell_10.22.26.base.rds")
 report <- salmonMSE:::get_report(ERM)
 d <- salmonMSE:::get_CMdata(ERM@.MISC$CMfit)
 year1 <- 1984 # from conditioning model
@@ -123,7 +123,7 @@ points(year, obs, pch = 16)
 lines(year, obs, lty = 3)
 mtext("(a) Quinsam/Cambpell Rivers", side = 3, adj = 0, line = 0.5)
 
-ERM <- readRDS("CM/Woss_09.29.26.base.rds")
+ERM <- readRDS("CM/Woss_10.22.26.base.rds")
 report <- salmonMSE:::get_report(ERM)
 d <- salmonMSE:::get_CMdata(ERM@.MISC$CMfit)
 year1 <- 2001 # from conditioning model
@@ -138,7 +138,7 @@ points(year, obs, pch = 16)
 lines(year, obs, lty = 3)
 mtext("(b) Nimpkish River", side = 3, adj = 0, line = 0.5)
 
-ERM <- readRDS("CM/Salmon_09.29.26.base.rds")
+ERM <- readRDS("CM/Salmon_10.22.26.base.rds")
 report <- salmonMSE:::get_report(ERM)
 d <- salmonMSE:::get_CMdata(ERM@.MISC$CMfit)
 year1 <- 2002 # from conditioning model
@@ -153,7 +153,7 @@ points(year, obs, pch = 16)
 lines(year, obs, lty = 3)
 mtext("(c) Salmon River", side = 3, adj = 0, line = 0.5)
 
-ERM <- readRDS("CM/Adam_09.29.26.base.rds")
+ERM <- readRDS("CM/Adam_10.22.26.base.rds")
 report <- salmonMSE:::get_report(ERM)
 d <- salmonMSE:::get_CMdata(ERM@.MISC$CMfit)
 year1 <- 2002 # from conditioning model

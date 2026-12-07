@@ -23,11 +23,26 @@ pop <- "Adam"
 
 folder_path <- "figures/SMSE/Adam"
 
+theme_set(
+  theme_bw() +
+    theme(
+      panel.grid = element_blank(),
+    )
+)
+
+
 # Get CM output for current PT and T ERs- use Salmon River as proxy for Adam
 samp <- readRDS("CM/Salmon_10.22.26.base.rds")
 year1 <- 2002 # For Adam and Salmon
 scenario <- "base"
 if (scenario !="base") {file_suffix <- paste0("_", scenario)} else {file_suffix <- ""}
+
+
+
+
+
+
+
 
 
 if (!dir.exists(here::here(folder_path))) {
@@ -586,112 +601,43 @@ UPTrange <-  UPT %>%
 UPTmed <- UPTrange[seq((d$Ldyr - 4),d$Ldyr), "50%"] %>%
   mean()
 
+
+# Get difference between Woss/Nimpkish and Salmon and Adam
+ERM_Salmon <- readRDS(paste0("CM/Salmon_10.22.26.base.rds"))
+report_Salmon <- salmonMSE:::get_report(ERM_Salmon)
+
+ERM_Woss <- readRDS(paste0("CM/Woss_10.22.26.base.rds"))
+report_Woss <- salmonMSE:::get_report(ERM_Woss)
+
+year1 <- 2002
+d <- salmonMSE:::get_CMdata(ERM_Salmon@.MISC$CMfit)
+year <- year1 + seq(1, d$Ldyr) - 1
+year_borrow <- seq(max(year) - 9, max(year) - 5)
+
+df <- salmonMSE:::.CM_ER(report_Salmon, type = "T", r =1 , brood = FALSE,
+                         index_AEQ = match(year_borrow, year))
+ER_Salmon <- apply(df, 2, median, na.rm=T)
+
+# Woss River
+year1 <- 2001
+d <- salmonMSE:::get_CMdata(ERM_Woss@.MISC$CMfit)
+year <- year1 + seq(1, d$Ldyr) - 1
+year_borrow <- seq(max(year) - 9, max(year) - 5)
+
+df <- salmonMSE:::.CM_ER(report_Woss, type = "T", r =1 , brood = FALSE,
+                         index_AEQ = match(year_borrow, year))
+ER_Woss <- apply(df, 2, median, na.rm=T)
+
+ER_Salmon_diff <- round(median(ER_Woss - ER_Salmon)*100)/100
+
+
 Umsy <- read.csv(  here(
   "tables",
   "R-OUT_SMU_ref-pt_values_eq-trade-off.base.csv"
 ) ) %>%
   filter(variable == "Umsy") %>%
   pull(mid)
-
-# g <- val_sim %>%
-#   left_join(select(gr, u_preterminal, n_yearling, n)) %>%
-#   filter(variable == "PNI") %>%
-#   select(u_preterminal, n_yearling, median, n) %>%
-#   rename(value = median) %>%
-#   mutate(value = ifelse(value <= 0.3, "0-0.3",
-#                           ifelse(value > 0.30 & value <= 0.5, "0.31-0.5",
-#                                  ifelse(value > 0.5 & value <= 0.7, "0.51-0.7",
-#                                         ifelse(value > 0.7 & value <= 0.82, "0.71-0.82",
-#                                                ifelse(value > 0.82 & value <= 1, "0.83-1.0", NA))))))
-#
-# gPNI <- g %>% ggplot(aes(x = u_preterminal, y = n_yearling, fill = value, z = value)) +
-#   geom_raster() +
-#   scale_y_continuous(expand = c(0, 0))+
-#   scale_fill_manual(values = CcolPNI,
-#                     name = "PNI") +
-#   theme(legend.position = "top", legend.text = element_text(size = 10),
-#         legend.title = element_text(size = 13)) +
-#   guides(fill = guide_legend(ncol = 2), title.position = "top") +
-#   labs(y = "Proportional change in\nhatchery releases", x = "Pre-terminal ER") +
-#   scale_x_continuous(expand = c(0, 0)) +
-#   theme(panel.border = element_rect(colour = "black", fill = NA, linewidth = 1)) +
-#   theme(legend.key = element_rect(colour = "black", fill = NA, linewidth = 1)) +
-#   theme(legend.title = element_text(size = 10),
-#         legend.text = element_text(size = 8))
-# ggsave(file.path("figures", "SMSE", "icecream_PNI_QC.png"), gPNI, width = 5, height = 5)
-
-
-# # Option of icecream plot without legend and numbers on the plot:
-#
-# g <- val_sim %>%
-#   left_join(select(gr, u_preterminal, n_yearling, n)) %>%
-#   filter(variable == "PNI") %>%
-#   select(u_preterminal, n_yearling, median, n) %>%
-#   rename(value = median) %>%
-#   decision_table_grid(
-#     ncol = 3,
-#     title = "Median PNI",
-#     fill_scheme =
-#       scale_fill_gradientn(
-#         values = c(0, 0.7, 1),
-#         colours = c("deeppink", "lightgreen", "green4")
-#       )
-#   )
-# g$facet$params$free$y <- TRUE
-# g$facet$params$free$x <- TRUE
-# # ggsave(file.path("figures", "SMSE", "decisiontable_PNI_QC.png"), g, width = 5, height = 5)
-#
-#
-# # Option of icecream plot with legend:
-#
-# g <- val_prob %>%
-#   left_join(select(gr, u_preterminal, n_yearling, n)) %>%
-#   filter(variable == "P_PNI50") %>%
-#   select(u_preterminal, n_yearling, value, n) %>%
-#   mutate(value = ifelse(value < 0.11, "0-0.10",
-#                           ifelse(value >= 0.11 & value <= 0.33, "0.11-0.33",
-#                                  ifelse(value > 0.33 & value < 0.66, "0.34-0.65",
-#                                         ifelse(value >= 0.66 & value < 0.9, "0.66-0.89",
-#                                                "0.90-1")))))
-#
-# gPNIprob <- g %>% ggplot(aes(x = u_preterminal, y = n_yearling, fill = value, z = value)) +
-#   geom_raster() +
-#   scale_y_continuous(expand = c(0, 0))+
-#   scale_fill_manual(values = Ccols,
-#                     name = "Probability\nof PNI > 0.5") +
-#   theme(legend.position = "top", legend.text = element_text(size = 10),
-#         legend.title = element_text(size = 13)) +
-#   guides(fill = guide_legend(ncol = 2), title.position = "top") +
-#   labs(y = "Proportional change in\nhatchery releases", x = "Pre-terminal ER") +
-#   scale_x_continuous(expand = c(0, 0)) +
-#   theme(panel.border = element_rect(colour = "black", fill = NA, linewidth = 1)) +
-#   theme(legend.key = element_rect(colour = "black", fill = NA, linewidth = 1))+
-#   theme(legend.title = element_text(size = 10),
-#         legend.text = element_text(size = 8))
-#
-# ggsave(file.path("figures", "SMSE", "icecream_probPNI_QC.png"), gPNIprob, width = 5, height = 5)
-
-
-# # Option of icecream plot without legend and numbers on the plot:
-#
-# val <- seq(0, 1, 0.01)
-# cols <- ifelse(val >= 0.5, "lightgreen", "deeppink")
-# g <- val_prob %>%
-#   left_join(select(gr, u_preterminal, n_yearling, n)) %>%
-#   filter(variable == "P_PNI50") %>%
-#   select(u_preterminal, n_yearling, value, n) %>%
-#   decision_table_grid(
-#     ncol = 3,
-#     title = "Probability PNI > 0.5",
-#     fill_scheme =
-#       scale_fill_gradientn(
-#         values = val,
-#         colours = cols
-#       )
-#   )
-# g$facet$params$free$y <- TRUE
-# g$facet$params$free$x <- TRUE
-# # ggsave(file.path("figures", "SMSE", "decisiontable_PNI50_QC.png"), g, width = 5, height = 5)
+Umsy <- Umsy - ER_Salmon_diff
 
 ### Natural spawners decision tables
 # Option of icecream plot with legend:
@@ -1289,9 +1235,106 @@ ggsave(file.path("figures", "SMSE", pop,
                  paste0("gic2_", pop, file_suffix, ".png")),
        gic2, height = 9, width = 7)
 
+#-------------------------------------------------------------------------------
+# Alternative to ice-cream plots for Adam River
+# Plot line/dot plot of ER vs Spawners, Catch, with hines for Sgen and 85%MSY
+# and vline for current ER and UMSY
+# Uncertainties not shown in, but could be
+
+scale_factor <- 4
+g <- val_sim %>%
+  left_join(select(gr, u_preterminal, n_yearling, n)) %>%
+  filter(variable %in% c( "Natural Spawners", "Aggcatch", "PTcatch", "Tcatch")) %>%
+  select(u_preterminal, median, lwr, upr, n, variable) %>%
+  mutate(
+    variable = recode(variable,
+                      "Natural Spawners" = "Natspawners")
+  ) %>%
+  pivot_wider(names_from = variable,
+              values_from = c(median, lwr, upr),
+              names_glue = "{variable}_{.value}")
+
+    # pivot_wider(names_from = variable,
+  #             values_from = median) %>%
+
+
+gline1<- g %>% ggplot(aes(x = u_preterminal)) + #, y=value, group = variable, colour = variable )) +
+  geom_line(aes(y = Aggcatch_median * scale_factor, col = "#00BFC4"), linewidth = 1.2) +
+  geom_line(aes(y = Natspawners_median, col = "#F8766D"), linewidth = 1.2) +
+  geom_line(aes(y = PTcatch_median * scale_factor, col = "#00BFC4"), linewidth = 0.8, linetype = "dashed") +
+  geom_line(aes(y = Tcatch_median * scale_factor, col = "#00BFC4"), linewidth = 0.8, linetype = "dotted") +
+  geom_ribbon(
+    aes(ymin = Natspawners_lwr, ymax = Natspawners_upr),
+    fill = "#00BFC4",
+    alpha = 0.2
+  ) +
+  geom_ribbon(
+    aes(ymin = Aggcatch_lwr * scale_factor,
+        ymax = Aggcatch_upr * scale_factor),
+    fill = "#F8766D",
+    alpha = 0.2
+  ) +
+  scale_y_continuous(
+    name = "Natural spawners (median)",
+    sec.axis = sec_axis(
+      ~ . / scale_factor,
+      name = "Aggregate catch (median)"
+    )
+  ) +
+  xlab("Preterminal exploitation rate") +
+  # theme(legend.position = "none")
+  scale_colour_manual(
+    name = NULL,
+    values = c("#F8766D", "#00BFC4"),
+    labels = c(
+      "Catch",
+      "Spawners"
+      )
+  ) +
+  geom_vline(xintercept = (Umsy - UTmed), col="grey40", linetype = "dashed") +
+  # geom_vline(xintercept = (UPTmed), col="grey40", linetype = "dashed") +
+  geom_hline(yintercept = Sgen,  col="grey40", linetype = "dotted") +
+  geom_hline(yintercept = SMSY85,  col="grey40", linetype = "dashed")
+
+
+
+ggsave(file.path("figures", "SMSE", pop,
+                 paste0("gline1_", pop, file_suffix, ".png")),
+       gline1, height = 4, width = 6)
+
+g <- val_prob %>%
+  left_join(select(gr, u_preterminal, n_yearling, n)) %>%
+  filter(variable %in% c( "P_Smsy85_NS", "P_Sgen_NS")) %>%
+  select(u_preterminal,value, n, variable)
+
+
+
+gline2<- g %>%
+  ggplot(aes(x = u_preterminal, y=value, group = as.factor(variable), colour = as.factor(variable) )) +
+  geom_line(linewidth = 1.2) +
+  xlab("Pre-terminal ER") +
+  ylab("Probabability") +
+  scale_colour_manual(
+    name = NULL,
+    values = c("#F8766D", "#00BFC4"),
+    labels = c(
+      "Prob > Sgen",
+      "Prob > 85% Smsy"
+    )
+  ) +
+  geom_vline(xintercept = (Umsy - UTmed), col="grey40", linetype = "dashed") +
+  geom_hline(yintercept = 0.5, col="grey40", linetype="dashed")
+
+
+ggsave(file.path("figures", "SMSE", pop,
+                 paste0("gline2_", pop, file_suffix, ".png")),
+       gline2, height = 4, width = 6)
+
+
+#-------------------------------------------------------------------------------
 ##### Trade-off plot
 # get historical catches:
-medAggCatch <- read.csv("data/CatchAggRecent.base.csv") %>%
+medAggCatch <- read.csv("data/CatchAgg.base.csv") %>%
   filter(pop == "Adam") %>%
   pull(catch)
 
@@ -1311,40 +1354,34 @@ Sp_Catch <- val_sim %>%
   #   )
   # )
 
-
-
 # Get abundances and PNI of current ER and hatch prod = 1
 df <- val_sim %>%
   filter(variable %in% c("Natural Spawners", "Aggcatch")) %>%
   left_join(select(gr, u_preterminal, n_yearling, n)) %>%
   reshape2::dcast(u_preterminal + n_yearling ~ variable, value.var = "median")
 current <- df %>% filter(u_preterminal == round(UPTmed,2) & n_yearling == 1.0) %>%
-  rename(x = 'Natural Spawners', y = 'Aggcatch') %>% select(x, y)
+  rename(y = 'Natural Spawners', x = 'Aggcatch') %>% select(x, y)
 
 
 gto3 <- plot_tradeoff(
-  pm1 = Sp_Catch$'Natural Spawners',
-  pm2 = Sp_Catch$`Aggcatch`,
+  pm1 = Sp_Catch$`Aggcatch`,
+  pm2 = Sp_Catch$'Natural Spawners',
   x1 = factor(Sp_Catch$u_preterminal),
   # x2 = Sp_Catch$bin,
   # x2 = PNI_NS$n_yearling,
-  xlab = "Natural spawners (median)",
-  ylab = "Aggregate catch (median)",
+  xlab = "Aggregate catch (median)",
+  ylab = "Natural spawners (median)",
   x1lab = "Pre-terminal\nexploitation\nrate",
   # x2lab = "Relative\nhatchery\nproduction"
 ) +
-  geom_hline(yintercept = medAggCatch, linetype = 3) + # median historical total catch
-  geom_vline(xintercept = Sgen, linetype = 3) + # SMSY
-  geom_vline(xintercept = SMSY85, linetype = 4) + # SMSY
-  geom_point(size = 2) +
+  geom_vline(xintercept = medAggCatch, linetype = 3) + # median historical total catch
+  geom_hline(yintercept = Sgen, linetype = 3) + # SMSY
+  geom_hline(yintercept = SMSY85, linetype = 4) + # SMSY
+  geom_point(size = 3) +
   scale_shape_manual(values = 16) +
-  annotate("point", x = current$x, y = current$y, shape = 1, size = 5) +
-  theme(
-    legend.title = element_text(size = 6),    # legend labels
-    legend.text = element_text(size = 6),    # legend labels
-    legend.key.size = unit(0.4, "cm")        # size of legend symbols/keys
-  )
+  # geom_point(data = current, aes(x=current$x,y=current$y), shape = 18, size = 3)
+  annotate("point", x = current$x, y = current$y, shape = 18, size = 5)
 
 # Have to use geom_point is I want to add a legend for the diamone (current), but can't get it working mabybe beucase I'm layering several geom_points?
 ggsave(file.path("figures", "SMSE", pop, paste0("gto3_", pop, file_suffix, ".png")), gto3,
-       height = 4.5, width = 5)
+       height = 7, width = 7)

@@ -42,7 +42,7 @@ d1 <- data.frame(
   Value = c(d$Ldyr, d$Nages, length(report))
 )
 
-kable(d1, caption = "Tabele E1. Projection parameters")
+kable(d1, caption = "Table E1. Conditional model input parameters")
 
 df_pars <- rstan::summary(ERM)$summary %>%
   round(3) %>%

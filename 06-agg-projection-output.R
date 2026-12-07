@@ -16,8 +16,13 @@ library(ggplot2)
 
 save.files <- TRUE
 scenario <- "base"
-if (scenario !="base") {file_suffix <- paste0("_", scenario)} else {file_suffix <- ""}
+# "low", "base", "high" for scenarios of 1st year M at sea
+# "utlow", "uthigh" for scenarios of low and high terminarl F
 
+if (scenario !="base") {file_suffix <- scenario} else {file_suffix <- ""}
+if(scenario == "low" | scenario == "utlow") ms.lab <- "(a)"
+if(scenario == "base") ms.lab <- "(b)"
+if(scenario == "high" | scenario == "uthigh") ms.lab <- "(c)"
 
 folder_path <- "figures/SMSE/Aggregate"
 
@@ -32,7 +37,6 @@ nOM <- nrow(gr)
 
 
 
-# pop <- "QC"
 
 for (pop in c("QC", "Nimpkish", "Salmon", "Adam")){
 
@@ -58,7 +62,7 @@ if(pop == "Adam") {
 # scenario_unique <- unique(gr$Option_name) # Represented by individual table
 
 SMSE_list <- lapply(gr$n, function(i) {
-  SMSE <- readRDS(file.path("SMSE", pop, paste0(pop, i, ".rds")))
+  SMSE <- readRDS(file.path("SMSE", pop, paste0(pop, i, file_suffix, ".rds")))
 
   # Update PNI = 1 when there is no brood & pHOS = 0
   Brood <- SMSE@HOB[,,5,] + SMSE@NOB[,,5,]
@@ -271,7 +275,7 @@ val_sim_all_tot <- list(NS_tot, Ret_tot, Tcatch_tot,
   # rename(Option = Option_name) %>%
   reshape2::melt(id.vars = c("n", "Simulation"))#, "Option"
 if(save.files){
-  readr::write_csv(val_sim_all_tot, file = paste0("tables/Agg_outcomes_tot_sim", file_suffix, ".csv")) # Save for Slick object
+  readr::write_csv(val_sim_all_tot, file = paste0("tables/Agg_outcomes_tot_sim.", file_suffix, ".csv")) # Save for Slick object
 }
 
 # Median and range for state variables across simulations
@@ -293,7 +297,7 @@ val_sim_all_nat <- list(NS_nat, Ret_nat, Tcatch_nat,
   # rename(Option = Option_name) %>%
   reshape2::melt(id.vars = c("n", "Simulation"))#, "Option"
 if(save.files){
-  readr::write_csv(val_sim_all_nat, file = paste0("tables/Agg_outcomes_nat_sim", file_suffix, ".csv")) # Save for Slick object
+  readr::write_csv(val_sim_all_nat, file = paste0("tables/Agg_outcomes_nat_sim.", file_suffix, ".csv")) # Save for Slick object
 }
 
 # Median and range for state variables across simulations
@@ -397,7 +401,7 @@ val_prob <- left_join(P_NS_Sgen, P_NS_85SMSY) %>%
 
 
 if(save.files) {
-  readr::write_csv(val_prob, file = paste0("tables/Agg_outcomes_prob", file_suffix, ".csv")) # Save for Slick object
+  readr::write_csv(val_prob, file = paste0("tables/Agg_outcomes_prob.", file_suffix, ".csv")) # Save for Slick object
 }
 
 
@@ -499,7 +503,7 @@ g <- val_sim_tot %>%
   select(u_preterminal, n_yearling, median, n) %>%
   rename(value = median)
 
-if(scenario == "base"){
+if(scenario == "base" | scenario == "utlow" | scenario == "uthigh"){
   g <- g %>%
     mutate(value = ifelse(value <= 5000, "0-5,000",
                           ifelse(value > 5000 & value < 10000, "5,001-10,000",
@@ -512,7 +516,7 @@ if(scenario == "base"){
   col <- CcolSp
 }
 
-if(scenario == "low"){
+if(scenario == "low" ){
   g <- g %>%
     mutate(value = ifelse(value <= 1000, "0-1,000",
                           ifelse(value > 1000 & value <= 2000, "1,001-2,000",
@@ -539,7 +543,7 @@ if (scenario == "high"){
                                         "40,001-50,000", "50,001-60,000", ">60,000"))
   col <- CcolSp_high
 }
-gSp_tot<- g %>% ggplot(aes(x = n_yearling, y = u_preterminal,  fill = value, z = value)) +
+gSp_tot <- g %>% ggplot(aes(x = n_yearling, y = u_preterminal,  fill = value, z = value)) +
   geom_raster() +
   scale_y_continuous(expand = c(0, 0))+
   scale_fill_manual(values = col,
@@ -564,7 +568,7 @@ gSp_tot<- g %>% ggplot(aes(x = n_yearling, y = u_preterminal,  fill = value, z =
 
 if(save.files){
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("icecream_NatSp_Agg_tot", file_suffix, ".png")),
+                   paste0("icecream_NatSp_Agg_tot.", file_suffix, ".png")),
          gSp_tot, width = 5, height = 5)
 }
 
@@ -574,7 +578,7 @@ g <- val_sim_nat %>%
   select(u_preterminal, n_yearling, median, n) %>%
   rename(value = median)
 
-if(scenario == "base"){
+if(scenario == "base" | scenario == "utlow" | scenario == "uthigh"){
   g <- g %>%
     mutate(value = ifelse(value <= 2000, "0-2,000",
                           ifelse(value > 2000 & value <= 4000, "2,001-4,000",
@@ -639,7 +643,7 @@ gSp_nat<- g %>% ggplot(aes(x = n_yearling, y = u_preterminal,  fill = value, z =
 
 if(save.files){
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("icecream_NatSp_Agg_nat", file_suffix, ".png")),
+                   paste0("icecream_NatSp_Agg_nat.", file_suffix, ".png")),
          gSp_nat, width = 5, height = 5)
 }
 
@@ -715,7 +719,7 @@ gSmsy85<- g %>% ggplot(aes(x = n_yearling, y = u_preterminal,  fill = value, z =
   coord_cartesian(clip = "off")
 
 ggsave(file.path("figures", "SMSE", "Aggregate",
-                 paste0("icecream_85Smsy_Agg", file_suffix, ".png")),
+                 paste0("icecream_85Smsy_Agg.", file_suffix, ".png")),
        gSmsy85, width = 5, height = 5)
 
 ### Returns decision tables
@@ -727,7 +731,7 @@ g <- val_sim_tot %>%
   select(u_preterminal, n_yearling, median, n) %>%
   rename(value = median)
 
-if(scenario == "base") {
+if(scenario == "base" | scenario == "utlow" | scenario == "uthigh") {
   g <- g %>%
     mutate(value = ifelse(value < 5000, "0-5,000",
                           ifelse(value >= 5000 & value <= 10000, "5,001-10,000",
@@ -794,7 +798,7 @@ gRet_tot<- g %>% ggplot(aes(x = n_yearling, y = u_preterminal,  fill = value, z 
 
 if(save.files){
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("icecream_Ret_Agg_tot", file_suffix, ".png")),
+                   paste0("icecream_Ret_Agg_tot.", file_suffix, ".png")),
          gRet_tot, width = 5, height = 5)
 }
 
@@ -804,7 +808,7 @@ g <- val_sim_tot %>%
   select(u_preterminal, n_yearling, median, n) %>%
   rename(value = median)
 
-if(scenario == "base") {
+if(scenario == "base" | scenario == "utlow" | scenario == "uthigh") {
   g <- g %>%
     mutate(value = ifelse(value <= 2000, "0-2,000",
                           ifelse(value > 2000 & value <= 4000, "2,001-4,000",
@@ -873,7 +877,7 @@ gc_tot<- g %>% ggplot(aes(x = n_yearling, y = u_preterminal,  fill = value, z = 
 
 if(save.files){
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("icecream_catch_Agg_tot", file_suffix, ".png")),
+                   paste0("icecream_catch_Agg_tot.", file_suffix, ".png")),
          gc_tot, width = 5, height = 5)
 }
 
@@ -884,7 +888,7 @@ g <- val_sim_tot %>%
   select(u_preterminal, n_yearling, median, n) %>%
   rename(value = median)
 
-if(scenario == "base") {
+if(scenario == "base" | scenario == "utlow" | scenario == "uthigh") {
   g <-  g %>%
     mutate(value = ifelse(value <= 1000, "0-1,000",
                           ifelse(value > 1000 & value <= 2000, "1,001-2,000",
@@ -953,7 +957,7 @@ ghoc_tot<- g %>% ggplot(aes(x = n_yearling, y = u_preterminal,  fill = value, z 
 
 if(save.files){
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("icecream_HOcatch_Agg_tot", file_suffix, ".png")),
+                   paste0("icecream_HOcatch_Agg_tot.", file_suffix, ".png")),
          ghoc_tot, width = 7, height = 5)
 }
 
@@ -966,7 +970,7 @@ g <- val_sim_tot %>%
   select(u_preterminal, n_yearling, median, n) %>%
   rename(value = median)
 
-if(scenario == "base") {
+if(scenario == "base" | scenario == "utlow" | scenario == "uthigh") {
   g <- g %>%
     mutate(value = ifelse(value <= 1500, "0-1,500",
                           ifelse(value > 1500 & value <= 3000, "1,501-3,000",
@@ -1034,7 +1038,7 @@ gnoc_tot<- g %>% ggplot(aes(x = n_yearling, y = u_preterminal,  fill = value, z 
 
 if(save.files){
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("icecream_NOcatch_Agg_tot", file_suffix, ".png")),
+                   paste0("icecream_NOcatch_Agg_tot.", file_suffix, ".png")),
          gnoc_tot, width = 5, height = 5)
 }
 
@@ -1046,7 +1050,7 @@ g <- val_sim_tot %>%
   select(u_preterminal, n_yearling, median, n) %>%
   rename(value = median)
 
-if(scenario == "base") {
+if(scenario == "base" | scenario == "utlow" | scenario == "uthigh") {
   g <- g %>%
     mutate(value = ifelse(value < 2000, "0-2,000",
                           ifelse(value >= 2000 & value <= 4000, "2,001-4,000",
@@ -1112,7 +1116,7 @@ gptc_tot<- g %>% ggplot(aes(x = n_yearling, y = u_preterminal, fill = value, z =
 
 if(save.files){
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("icecream_ptcatch_Agg_tot", file_suffix, ".png")),
+                   paste0("icecream_ptcatch_Agg_tot.", file_suffix, ".png")),
          gptc_tot, width = 5, height = 5)
 }
 
@@ -1125,7 +1129,7 @@ g <- val_sim_tot %>%
   select(u_preterminal, n_yearling, median, n) %>%
   rename(value = median)
 
-if(scenario == "base") {
+if(scenario == "base" | scenario == "utlow" | scenario == "uthigh") {
   g <- g %>%
     mutate(value = ifelse(value <= 500, "0-500",
                           ifelse(value > 500 & value <= 1000, "501-1,000",
@@ -1192,7 +1196,7 @@ gtc_tot<- g %>% ggplot(aes(x = n_yearling, y = u_preterminal,  fill = value, z =
 
 if(save.files){
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("icecream_tcatch_Agg_tot", file_suffix, ".png")),
+                   paste0("icecream_tcatch_Agg_tot.", file_suffix, ".png")),
          gtc_tot, width = 5, height = 5)
 }
 
@@ -1211,13 +1215,13 @@ gic3 <- (gnoc_tot + ghoc_tot)/
 
 if(save.files){
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("gic1_Agg", file_suffix, ".png")),
+                   paste0("gic1_Agg.", file_suffix, ".png")),
          gic1, height = 9, width = 7)
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("gic2_Agg", file_suffix, ".png")),
+                   paste0("gic2_Agg.", file_suffix, ".png")),
          gic2, height = 9, width = 7)
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("gic3_Agg", file_suffix, ".png")),
+                   paste0("gic3_Agg.", file_suffix, ".png")),
          gic3, height = 7, width = 7)
 
 }
@@ -1285,6 +1289,33 @@ gto1 <- plot_tradeoff(
   ) +
   annotate("text", x=-Inf, y=Inf , label = "(a)", hjust= -0.7, vjust= 2, size =4)
 
+gto1_ms <- plot_tradeoff(
+  pm1 = Aggcatch_NS$`Natural Spawners`,
+  pm2 = Aggcatch_NS$Aggcatch,
+  x1 = factor(Aggcatch_NS$u_preterminal),
+  x2 = factor(Aggcatch_NS$n_yearling),#bin,
+  xlab = "Aggregate natural spawners (median)",
+  ylab = "Aggregate catch (median)",
+  x1lab = "Exploitation\nrate",
+  x2lab = "Relative\nhatchery\nproduction"
+) +  scale_shape_manual(values = c(15, 3, 16, 4)) +#, 17, 8)) +
+  geom_point(size=2) +
+  geom_hline(yintercept = sum_medAggCatch, linetype = 2) +
+  geom_vline(xintercept = USR_SMU[1], linetype = 2) +
+  annotate("point", x = current$x, y = current$y, shape = 1, size = 5) +
+  theme(
+    legend.title = element_text(size = 6),    # legend labels
+    legend.text = element_text(size = 6),    # legend labels
+    legend.key.size = unit(0.4, "cm")        # size of legend symbols/keys
+  ) +
+  annotate("text", x=-Inf, y=Inf , label = ms.lab, hjust= -0.7, vjust= 2, size =4)
+
+if(scenario == "low"|scenario == "base"|scenario == "utlow"){
+  gto1_ms <- gto1_ms + theme(legend.position = "none")
+  }
+if(scenario == "high"|scenario == "base"){
+  gto1_ms <- gto1_ms + ylab(NULL)
+}
 
 # gto1 close up
 Aggcatch_NS <- val_sim_tot %>%
@@ -1493,7 +1524,37 @@ gto5 <- plot_tradeoff(
   ) +
   annotate("text", x=-Inf, y=Inf , label = "(a)", hjust= -0.7, vjust= 2, size =4)
 
+gto5_ms <- plot_tradeoff(
+  pm1 = Aggcatch_PNI$PNI80,
+  pm2 = Aggcatch_PNI$Aggcatch,
+  x1 = factor(Aggcatch_PNI$u_preterminal),
+  x2 = factor(Aggcatch_PNI$n_yearling), #bin,
+  xlab = "Probability that PNI >0.8 for\nall 3 natural-dominated populations",
+  ylab = "Aggregate catch (median)",
+  x1lab = "Exploitation\nrate",
+  x2lab = "Relative\nhatchery\nproduction"
+) +
+  geom_hline(yintercept = sum_medAggCatch, linetype = 2) +
+  geom_vline(xintercept = 0.5, linetype = 2) +
+  geom_point(size = 2) +
+  scale_shape_manual(values = c(15, 3, 16, 4)) +#, 17, 8)) +
+  annotate("point", x = current$x, y = current$y, shape = 1, size = 5) +
+  theme(
+    legend.title = element_text(size = 6),    # legend labels
+    legend.text = element_text(size = 6),    # legend labels
+    legend.key.size = unit(0.4, "cm")        # size of legend symbols/keys
+  ) +
+  annotate("text", x=-Inf, y=Inf , label = ms.lab , hjust= -0.7, vjust= 2, size =4) +
+  theme(
+    plot.margin = margin(t = 25, r=10, b = 10, l = 10)
+  )
 
+if(scenario == "low"|scenario == "base" | scenario == "utlow"){
+  gto5_ms <- gto5_ms + theme(legend.position = "none")
+}
+if(scenario == "high"|scenario == "base"){
+  gto5_ms <- gto5_ms + ylab(NULL)
+}
   # Lines make this too messy
   # geom_line(aes(group = Aggcatch_PNI$n_yearling),
   #         colour = "grey70")
@@ -1584,27 +1645,78 @@ gto6 <- plot_tradeoff(
 
 if(save.files){
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("gto1_Agg", file_suffix, ".png")),
+                   paste0("gto1_Agg.", file_suffix, ".png")),
          gto1_comb, height = 10, width = 6)
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("gto2_Agg", file_suffix, ".png")),
+                   paste0("gto2_Agg.", file_suffix, ".png")),
          gto2, height = 7, width = 7)
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("gto3_Agg", file_suffix, ".png")),
+                   paste0("gto3_Agg.", file_suffix, ".png")),
          gto3, height = 7, width = 7)
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("gto4_Agg", file_suffix, ".png")),
+                   paste0("gto4_Agg.", file_suffix, ".png")),
          gto4, height = 7, width = 7)
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("gto5_Agg", file_suffix, ".png")),
+                   paste0("gto5_Agg.", file_suffix, ".png")),
          gto5_comb, height = 10, width = 6)
   # ggsave(file.path("figures", "SMSE", "Aggregate",
-  #                  paste0("gto5_Agg_close", file_suffix, ".png")),
+  #                  paste0("gto5_Agg_close.", file_suffix, ".png")),
          # gto5_close, height = 7, width = 7)
   ggsave(file.path("figures", "SMSE", "Aggregate",
-                   paste0("gto6_Agg", file_suffix, ".png")),
+                   paste0("gto6_Agg.", file_suffix, ".png")),
          gto6, height = 4.5, width = 5)
 
 }
 
+assign(paste0("gto1_ms_", scenario), gto1_ms)
+assign(paste0("gto5_ms_", scenario), gto5_ms)
 
+# -----------------------------------------------------------------------------
+# Combined trade-off plots
+# -----------------------------------------------------------------------------
+
+# Low, base, high marine survivals
+if (all( vapply(
+  c("gto1_ms_low", "gto1_ms_base", "gto1_ms_high"), exists, logical(1)))
+) {
+  gto1_ms_comb <- gto1_ms_low + gto1_ms_base + gto1_ms_high
+  gto1_ms_comb
+
+  ggsave(file.path("figures", "SMSE", "Aggregate", "gto1_Agg_ms.png"),
+         gto1_ms_comb, height = 4, width = 10)
+
+}
+
+if (all( vapply(
+  c("gto5_ms_low", "gto5_ms_base", "gto5_ms_high"), exists, logical(1)))
+) {
+  gto5_ms_comb <- gto5_ms_low + gto5_ms_base + gto5_ms_high
+  gto5_ms_comb
+
+  ggsave(file.path("figures", "SMSE", "Aggregate", "gto5_Agg_ms.png"),
+         gto5_ms_comb, height = 4, width = 10)
+
+}
+
+# Low, base, high terminal ERs
+if (all( vapply(
+  c("gto1_ms_utlow", "gto1_ms_base", "gto1_ms_uthigh"), exists, logical(1)))
+) {
+  gto1_ms_comb <- gto1_ms_utlow + gto1_ms_base + gto1_ms_uthigh
+  gto1_ms_comb
+
+  ggsave(file.path("figures", "SMSE", "Aggregate", "gto1_Agg_ut.png"),
+         gto1_ms_comb, height = 4, width = 10)
+
+}
+
+if (all( vapply(
+  c("gto5_ms_utlow", "gto5_ms_base", "gto5_ms_uthigh"), exists, logical(1)))
+) {
+  gto5_ms_comb <- gto5_ms_utlow + gto5_ms_base + gto5_ms_uthigh
+  gto5_ms_comb
+
+  ggsave(file.path("figures", "SMSE", "Aggregate", "gto5_Agg_ut.png"),
+         gto5_ms_comb, height = 4, width = 10)
+
+}

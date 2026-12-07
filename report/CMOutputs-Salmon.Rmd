@@ -39,7 +39,7 @@ d1 <- data.frame(
   Parameter = c("Historical years", "Age classes", "MCMC iterations"),
   Value = c(d$Ldyr, d$Nages, length(report))
 )
-kable(d1, caption = "Table D1. Projection parameters")
+kable(d1, caption = "Table D1. Conditional model input parameters")
 
 df_pars <- rstan::summary(ERM)$summary %>%
   round(3) %>%
