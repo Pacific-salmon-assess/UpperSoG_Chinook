@@ -46,21 +46,12 @@ ERM_QuinsamCampbell <- readRDS("CM/QuinsamCampbell_10.22.26.base.rds")
 report <- salmonMSE:::get_report(ERM_QuinsamCampbell)
 set.seed(24)
 sim_samp <- sample(seq(1, length(report)), nsim)
+# sim_years <- sample(seq(1, d$Ldyr), proyears)
 d <- salmonMSE:::get_CMdata(ERM_QuinsamCampbell@.MISC$CMfit)
 pars <- rstan::extract(ERM_QuinsamCampbell)
 
-
 #-------------------------------------------------------------------------------
 #### Biological inputs
-
-# Take maturity average from the 5 most recent brood years (2020-2024)
-# Consider changing to earlier/longer period if recent ppns are less reliable
-matt <- sapply(report, getElement, "matt", simplify = "array") %>%
-  aperm(c(1, 2, 4, 3))
-matt_avg <- apply(matt[seq((d$Ldyr-4), d$Ldyr), , ,1], c(2,3), mean)
-# matt_avg <- apply(matt[seq(1, 5), , ,1], c(2,3), mean)
-# apply (matt_avg,1,median)
-
 
 ### Natural mortality - NOS ----
 Mjuv_NOS <- array(0, c(nsim, maxage-1, proyears, n_g))
@@ -71,39 +62,133 @@ M_CTC <- -log(1 - c(0.9, 0.3, 0.2, 0.1, 0.1))
 # Age 1 value of Marine survival
 # Draw random values
 
-# Last year mortality
-df <- sapply(report, getElement, "mo", simplify = "array")[,1,d$Ldyr] # year x age x sim, only age 1
-exp(-quantile(df, prob = c(0.25, 0.5, 0.75)))
+# # Last year mortality
+# df <- sapply(report, getElement, "mo", simplify = "array")[,1,d$Ldyr] # year x age x sim, only age 1
+# exp(-quantile(df, prob = c(0.25, 0.5, 0.75)))
 
-# Mean of all years mortality
+# Sample from of all years mortality
 df <- sapply(report, getElement, "mo", simplify = "array")[,1,] # year x age x sim, only age 1
 df.mean <- apply(df, 2, mean)[sim_samp]
 #exp(-quantile(df[sim_samp_long], prob = c(0.25, 0.5, 0.75)))
 
-
-# Sampling from all years mortality
-df <- sapply(report, getElement, "mo", simplify = "array")[,1,] # year x age x sim, only age 1
-#exp(-range(apply(df, 1, median, na.rm=T)))
 set.seed(23)
-# sim_samp_long <- sample(seq(1, length(report)) * d$Ldyr, nsim)
 sim_samp_long <- sample(seq(1, length(report) * d$Ldyr), nsim*proyears)
-
 m1_sample_long <- df[sim_samp_long]
 
+# #Alternative way to sample M across all years and MC samples
+# m1_sample_long <- t(df[sim_years,sim_samp])
+
+
 # exp(-quantile(df[sim_samp_long], prob = c(0.25, 0.5, 0.75)))
+# exp(-quantile(df, prob = c(0.25, 0.5, 0.75)))
+upr25_ms <- exp(-quantile(df, prob = 0.25)) # This actually upper (25th)
+lwr25_ms <- exp(-quantile(df, prob = 0.75)) # This actually lower (75th)
+med_ms <- exp(-quantile(df, prob = 0.5))
 
 # Plot distribution of survival first year at sea, with sens analysis values
 if(FALSE){
-  df <- data.frame(x = exp(-m1_sample))
-  g <- ggplot(df, aes(x=x)) +
-    geom_density(alpha=0.1, col = grey(0.4), linewidth=1.2, fill = "grey") +
-    geom_vline(xintercept = 0.002, linetype = "dashed", col = grey(0.4)) +
-    geom_vline(xintercept = 0.01, linetype = "dashed", col = grey(0.4)) +
-    geom_vline(xintercept = median(exp(-m1_sample)), linetype = "solid",
-               col = grey(0.4)) +
-    xlab("Marine survial to age-2") +
-    ylab("Density")
-  ggsave(file.path("figures", "msurv_dist.png"), g, height = 5, width = 5)
+  df_base <- data.frame(x = exp(-m1_sample_long))
+
+  df_sd <- sapply(report, getElement, "mo", simplify = "array") %>%
+    apply(1:2, quantile, probs = c(0.025, 0.5, 0.975)) %>%
+    reshape2::melt() %>%
+    mutate(Year = Var2) %>%
+    mutate(Age = paste("Age", Var3)) %>%
+    reshape2::dcast(Year + Age ~ Var1, value.var = "value") %>%
+    filter(Age=='Age 1')
+
+  # Transform percentage ER to logistic distribution before sampling
+  s1_mu_low <- mean(qlogis(lwr25_ms)) #mean(qlogis(0.002))
+  s1_mu_high <- mean(qlogis(upr25_ms)) #mean(qlogis(0.01))
+  s1_mu_med <- mean(qlogis(med_ms)) #mean(qlogis(0.002))
+
+
+  # Sample from a distrubtion with lower and higher mean values
+  s1_sd <- sd(qlogis(exp(-df_sd$'50%')))
+  set.seed(234)
+  s1_sim_low  <- matrix(rnorm(nsim * proyears, s1_mu_low, s1_sd), nsim, proyears)
+  # Back transform ERs to % and then to instantaneous mortality
+  s1_sim_trans_low <- plogis(s1_sim_low)
+  m1_sample_long_low <- -log(s1_sim_trans_low)
+  set.seed(234)
+  s1_sim_high <- matrix(rnorm(nsim * proyears, s1_mu_high, s1_sd), nsim, proyears)
+  # Back transform ERs to % and then to instantaneous mortality
+  s1_sim_trans_high <- plogis(s1_sim_high)
+  m1_sample_long_high <- -log(s1_sim_trans_high)
+  set.seed(234)
+  s1_sim_med <- matrix(rnorm(nsim * proyears, s1_mu_med, s1_sd), nsim, proyears)
+  # Back transform ERs to % and then to instantaneous mortality
+  s1_sim_trans_med <- plogis(s1_sim_med)
+  m1_sample_long_med <- -log(s1_sim_trans_med)
+
+  df_base$high <-  as.numeric(exp(-m1_sample_long_high))
+  df_base$low <-  as.numeric(exp(-m1_sample_long_low ))
+  df_base$med <-  as.numeric(exp(-m1_sample_long_med ))
+
+  # scale_factor <- 14
+
+  (g <- ggplot(df_base, aes(x=med)) + # (aes(x=x))
+      # geom_histogram(alpha=0.1, col = grey(0.4)) +#, linewidth=1.2, fill = "grey") +
+      geom_vline(xintercept = upr25_ms, linetype = "dashed", col = "#F8766D") +#0.002
+      geom_vline(xintercept = lwr25_ms, linetype = "dashed", col = "#00BFC4") +#0.01
+      geom_vline(xintercept = median(exp(-m1_sample_long)), linetype = "solid", #m1_sample
+                 col = grey(0.4)) +
+      xlab("Marine survial to age-2") +
+      ylab("Density") +
+      xlim(0, 0.025) +
+      geom_density(
+        aes(x = high),#, y = after_stat(density * scale_factor)),
+        colour = "#F8766D",
+        linewidth = 0.8,
+        fill = "#F8766D",
+        alpha = 0.1
+      ) +
+      geom_density(
+        aes(x = low),#, y = after_stat(density * scale_factor)),
+        colour = "#00BFC4",
+        linewidth = 0.8,
+        fill = "#00BFC4",
+        alpha = 0.1
+      ) +
+      geom_density(
+        aes(x = med),#, y = after_stat(density * scale_factor)),
+        colour = "grey40",
+        linewidth = 0.8,
+        fill = "grey40",
+        alpha = 0.1
+      ) +
+      annotate(
+        "text",
+        x = upr25_ms*1.1,
+        y = 250,
+        label = round(upr25_ms,4),
+        size = 3,
+        colour = "#F8766D",
+        angle = 90
+      ) +
+      annotate(
+        "text",
+        x = lwr25_ms*1.15,
+        y = 250,
+        label = round(lwr25_ms,4),
+        size = 3,
+        colour = "#00BFC4",
+        angle = 90
+      ) +
+        # scale_y_continuous(
+      #   name = "Count",
+      #   sec.axis = sec_axis(
+      #     ~ . / scale_factor,
+      #     name = "Density"
+      #   )
+      # ) +
+      theme_bw() +
+      theme(
+        panel.grid = element_blank()
+      )
+  )
+
+  ggsave(file.path("figures", "msurv_dist.png"), g, height = 4, width = 5)
 }
 
 
@@ -119,14 +204,34 @@ if(msurv %in% c("low", "high")){
     filter(Age=='Age 1')
 
   # Transform percentage ER to logistic distribution before sampling
-  if(msurv == "low") s1_mu <- mean(qlogis(0.002))
-  if(msurv == "high") s1_mu <- mean(qlogis(0.01))
+  if(msurv == "low") s1_mu <- mean(qlogis(lwr25_ms)) #mean(qlogis(0.002))
+  if(msurv == "high") s1_mu <- mean(qlogis(upr25_ms)) #mean(qlogis(0.01))
+
+
+  # Sample from a distrubtion with lower and higher mean values
   s1_sd <- sd(qlogis(exp(-df$'50%')))
   set.seed(234)
   s1_sim  <- matrix(rnorm(nsim * proyears, s1_mu, s1_sd), nsim, proyears)
   # Back transform ERs to % and then to instantaneous mortality
   s1_sim_trans <- plogis(s1_sim)
   m1_sample_long <- -log(s1_sim_trans)
+
+
+  # ## OR r: preserve the intra and inter annual variablity in year1 marine M
+  # ##  from the sample used for the base case: m1_sample_long
+  # ## First logistic transform the % ER to calculate SD, inter and intra-annually
+  # m1_sample_long_logisER <- qlogis(exp(-m1_sample_long))
+  # sd_years <- median(apply(m1_sample_long_logisER, 1, sd, na.rm=T))
+  # sd_samp <- median(apply(m1_sample_long_logisER, 2, sd, na.rm=T))
+  # s1_sim <- rnorm(proyears,s1_mu, sd_years)
+  # s1_sim_mat <- s1_sim %>%
+  #   map(~rnorm(nsim, mean = .x, sd = sd_samp)) %>%
+  #   reduce(cbind)
+  # s1_sim_mat_trans <- plogis(s1_sim_mat)
+  # m1_sample_long <- -log(s1_sim_mat_trans)
+  #
+  # # However, this does not preserve the covariance between parameters, but uncertainty in annual M is small compared with internannual varaiblity, so perhaps this is neglible
+
 }
 
 # Mortality during the first year in the ocean
@@ -139,6 +244,14 @@ Mjuv_NOS[, 3, , ] <- M_CTC[3]
 Mjuv_NOS[, 4, , ] <- M_CTC[4]
 
 ### Maturity ----
+# Take maturity average from the 5 most recent brood years (2020-2024)
+# Consider changing to earlier/longer period if recent ppns are less reliable
+matt <- sapply(report, getElement, "matt", simplify = "array") %>%
+  aperm(c(1, 2, 4, 3))
+matt_avg <- apply(matt[seq((d$Ldyr-4), d$Ldyr), , ,1], c(2,3), mean)
+# matt_avg <- apply(matt[seq(1, 5), , ,1], c(2,3), mean)
+# apply (matt_avg,1,median)
+
 # Assume average maturity
 p_mature <- array(0, c(nsim, maxage, proyears))
 p_mature[] <- matt_avg[, sim_samp] %>% t() %>%
@@ -168,17 +281,50 @@ SRbeta <- sapply(report[sim_samp], getElement, "beta")
 Emax <- 1/SRbeta
 Smax <- Emax * tau/phi
 kappa <- as.numeric(exp(pars$log_cr[sim_samp]))
-#quantile(Smax, c(0.25, 0.5, 0.75))
-#quantile(kappa, c(0.25, 0.5, 0.75))
 
-
-# Egg to smolt annual deviations
-# wt <- pars$wt[sim_samp,]
 wt <- pars$wt
 wt <- wt[sim_samp_long]
-length(wt)
 wt_mat <- matrix(exp(-wt), nsim, proyears)
 
+# # Alternative method preserves correlatoin among parameter samples
+# wt_mat <- exp(-wt[sim_samp, sim_years])
+
+if(FALSE){ #Plot fo sensitivty analyses
+  df <- data.frame(wt = as.numeric(pars$wt) )
+  df$low <- as.numeric(pars$wt) * 0.75
+  df$high <- as.numeric(pars$wt) * 1.25
+  (gwtQC <- ggplot(df, aes(x=wt)) +
+      geom_density(
+        aes(x = high),#, y = after_stat(density * scale_factor)),
+        colour = "#F8766D",
+        linewidth = 0.8,
+        fill = "#F8766D",
+        alpha = 0.1
+      ) +
+      geom_density(
+        aes(x = low),#, y = after_stat(density * scale_factor)),
+        colour = "#00BFC4",
+        linewidth = 0.8,
+        fill = "#00BFC4",
+        alpha = 0.1
+      ) +
+      geom_density(
+        aes(x = wt),#, y = after_stat(density * scale_factor)),
+        colour = "grey40",
+        linewidth = 0.8,
+        fill = "grey40",
+        alpha = 0.1
+      ) +
+      theme_bw() +
+      theme(
+        panel.grid = element_blank()
+      ) +
+      xlab("Annual deviations in egg-smolt relationship") +
+      labs(subtitle = "Quinsam/Campbell") +
+      coord_cartesian(xlim = c(-8, 8))
+  )
+
+}
 # Create the BIO object for salmonMSE
 Bio <- new(
   "Bio",
@@ -186,7 +332,6 @@ Bio <- new(
   n_g = n_g,
   p_LHG = 1,
   p_mature = p_mature,# Includes random variability
-  # Freshwater survival and pre-spawn M included in habitat object
   SRrel = "Ricker",
   kappa = kappa,# Includes random variability
   Smax = Smax,# Includes random variability

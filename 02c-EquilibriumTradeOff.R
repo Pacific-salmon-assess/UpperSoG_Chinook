@@ -396,6 +396,22 @@ ER_Salmon_diff <- round(median(ER_Woss - ER_Salmon)*100)/100
     mutate(U = as.numeric(U) - ER_Salmon_diff) |>
     filter(U <= 0.45) # Cut-off the 0.5 marker
 
+  # Alternative U labels with offset in parentheses created manually
+  U_lab3 <- U_lab
+  U_lab3$U[1] <- "0% (0%)"
+  U_lab3$U[2] <- "5% (0%)"
+  U_lab3$U[3] <- "10% (2%)"
+  U_lab3$U[4] <- "15% (7%)"
+  U_lab3$U[5] <- "20% (12%)"
+  U_lab3$U[6] <- "25% (17%)"
+  U_lab3$U[7] <- "30% (22%)"
+  U_lab3$U[8] <- "35% (27%)"
+  U_lab3$U[9] <- "40% (32%)"
+  U_lab3$U[10] <- "45% (37%)"
+  U_lab3$U[11] <- "50% (42%)"
+  if(length(U_lab3$U) > 11) U_lab3$U[12] <- "55% (47%)"
+  if(length(U_lab3$U) > 12)U_lab3$U[13] <- ""
+
 
   # Plot summarized data
   (eq_plot <- ggplot(eq_sum_data, aes(x = Seq, y = Heq_mid)) +
@@ -409,7 +425,9 @@ ER_Salmon_diff <- round(median(ER_Woss - ER_Salmon)*100)/100
         "text",
         x = U_lab$Seq,
         y = upr_Heq_Smsy,
-        label = scales::percent(U_lab$U),
+
+        label = U_lab3$U,#scales::percent(U_lab$U),
+
         # Make text vertical and offset to the right of the lines
         angle = 270,
         vjust = -0.5,
@@ -484,26 +502,26 @@ ER_Salmon_diff <- round(median(ER_Woss - ER_Salmon)*100)/100
         vjust = -0.4,#-1
         parse = TRUE
       ) +
-      scale_x_continuous(
-        labels = scales::comma,
-        expand = expansion(mult = c(0, 0)),
-        sec.axis = sec_axis(
-          transform = ~.,
-          name = "",
-          breaks = U_lab2$Seq,
-          labels = scales::percent(U_lab2$U)
-        )
-      ) +
+      # scale_x_continuous(
+      #   labels = scales::comma,
+      #   expand = expansion(mult = c(0, 0)),
+      #   sec.axis = sec_axis(
+      #     transform = ~.,
+      #     name = "",
+      #     breaks = U_lab2$Seq,
+      #     labels = scales::percent(U_lab2$U)
+      #   )
+      # ) +
       scale_y_continuous(
         labels = scales::comma,
         expand = expansion(mult = c(0, 0)),
         sec.axis = sec_axis(
           transform = ~./ratio,
-          name = "Number of pops where agg. ER > Umsy"# (red) or > Ugen (green)"
+          name = "Number of pops where agg. ER > Umsy"#\n(red) or > Ugen (green)"
         )
       ) +
       coord_cartesian(
-        xlim = c(0, max(eq_sum_data$Seq)),
+        # xlim = c(0, max(eq_sum_data$Seq)),
         ylim = c(0, max(eq_sum_data$Heq_upr*1.05))
       ) +
       labs(
@@ -541,10 +559,10 @@ ER_Salmon_diff <- round(median(ER_Woss - ER_Salmon)*100)/100
       annotate(geom="text", x=3000, y=2.92*ratio,
                label="Salmon", colour="red",
                size=3) +
-      # Add label for secondary x axis
-      labs(
-        subtitle = "Adjusted ER for\nSalmon and\nAdam Rivers"
-      ) +
+      # # Add label for secondary x axis
+      # labs(
+      #   subtitle = "Adjusted ER for\nSalmon and\nAdam Rivers"
+      # ) +
       theme(
         plot.subtitle = element_text(
           hjust = 1.02,
@@ -552,16 +570,23 @@ ER_Salmon_diff <- round(median(ER_Woss - ER_Salmon)*100)/100
           size = 8,
           colour = "grey50")
       ) +
-      # Add text annotation that states midpoint and IQR of Smsy
-      annotate(
-        "text",
-        x = smsy_lab$label*2.1,
-        y = 3350,#smsy_lab$Heq_mid*1.55,
-        label = "Base ER (Nimpkish)",
-        colour = "grey50",
-        size = 3
-      )
-
+      # # Add text annotation that states midpoint and IQR of Smsy
+      # annotate(
+      #   "text",
+      #   x = smsy_lab$label*2.1,
+      #   y = 3350,#smsy_lab$Heq_mid*1.55,
+      #   label = "Base ER (Nimpkish)",
+      #   colour = "grey50",
+      #   size = 3
+      # )
+    # coord_cartesian(
+    #   xlim = c(0, max(eq_sum_data$Seq)),
+    #   ylim = c(0, max(eq_sum_data$Heq_upr*1.05))
+    # )
+    scale_x_continuous(
+      limits = c(0, max(eq_sum_data$Seq)),
+      expand = expansion(mult = c(0, 0))
+    )
   )
 
 
@@ -573,8 +598,8 @@ ER_Salmon_diff <- round(median(ER_Woss - ER_Salmon)*100)/100
       paste0("R-PLOT_equilibrium_harvest_curves.", prod, ".png")
       # paste0("R-PLOT_equilibrium_harvest_curves_Ugen.png")
     ),
-    height = 5.5,
-    width = 7, units = "in"
+    height = 4,
+    width = 6, units = "in"
   )
 
 

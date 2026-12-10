@@ -773,28 +773,49 @@ gER <- ggplot(ts_ER, aes(x = year, y = med, group = Pop, colour = Pop,
     legend.position = c(0.05, 0.05),
     legend.justification = c(0, 0),
     legend.background = element_blank(),
-    legend.key = element_blank()
+    legend.key = element_blank(),
+    legend.text = element_text(size = 8)
   ) +
-  geom_hline(yintercept = UMSY_med, colour = "#3EBA62", linetype = "dashed",
+  geom_hline(yintercept = UMSY_med, colour = "grey10", linetype = "dashed", #"#3EBA62"
              linewidth = 0.6)+
   annotate(
     "rect",
     xmin = 1988, xmax = 2024,
     ymin = UMSY_lwr, ymax = UMSY_upr,
-    fill = "#3EBA62",
+    fill = "grey10", ##3EBA62",
     color = NA,
     alpha = 0.1
   ) +
-  geom_hline(yintercept = UMSY_med - ER_Salmon_diff, colour = "#E379B6", linetype = "dashed",
+  geom_hline(yintercept = UMSY_med - ER_Salmon_diff, colour = "grey10", linetype = "dotted", #"#E379B6"
              linewidth = 0.6)+
   annotate(
     "rect",
     xmin = 1988, xmax = 2024,
     ymin = UMSY_lwr - ER_Salmon_diff, ymax = UMSY_upr - ER_Salmon_diff,
-    fill = "#E379B6",
+    fill = "grey10", ##E379B6",
     color = NA,
     alpha = 0.1
-  )
+  ) #+
+  # geom_hline(
+  #   aes(yintercept = UMSY_med,
+  #       linetype = "Umsy Nimpkish/QC"),
+  #   colour = "grey10",
+  #   linewidth = 0.6
+  # ) +
+  # geom_hline(
+  #   aes(yintercept = UMSY_med - ER_Salmon_diff,
+  #       linetype = "Umsy Salmon/Adam"),
+  #   colour = "grey10",
+  #   linewidth = 0.6
+  # ) #+
+  # scale_linetype_manual(
+  #   name = NULL,
+  #   values = c(
+  #     "Umsy Nimpkish/QC" = "dashed",
+  #     "Umsy Salmon/Adam" = "dotted"
+  #   )
+  # )
+  #
 
 # + theme(legend.position = "none")
 gER

@@ -334,7 +334,7 @@ knitr::include_graphics(here("figures", "SMSE", "Aggregate", "gto6_Agg.png"))
 
 
 
-## Sensitivity Analyses- Marine survial
+## Sensitivity Analyses- Marine survival
 
 Distribution of marine survival to age-2 estimated from CWTs for Quinsam River, depicting the median (solid vertical line), lower sensitivity analysis (0.002, left dashed line) and upper sensitivity analysis (0.01, right dashed line). Lower values of marine survival below 0.002 resulted in population crashes when used in projections.
 

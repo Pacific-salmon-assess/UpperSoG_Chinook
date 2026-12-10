@@ -41,7 +41,7 @@ f_brood <- function(NO, HO, stray, m = 0, pmax_esc = 0.7) {
   list(NOB = NOB, HOB_marked = HOB_marked, HOB_unmarked = HOB_unmarked, HOB_stray = HOB_stray)
 }
 
-# Define rule for non-brood removals. Not used
+# Define rule for non-brood removals. NOT USED
 premove_HOS <- function(NO, HO, m = 1, p.x=0.102) {
   # Assumes marking, such that only marked fish are removed for CWT sampling
   # p.x is the ppn of total escapement that are taken for CWT sampling, estimated from Quinsam time-series.

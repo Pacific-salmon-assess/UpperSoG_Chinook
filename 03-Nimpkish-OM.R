@@ -32,8 +32,7 @@ proyears <- 30#200
 n_g <- 1
 year1 <- 2001 # from conditioning model
 msurv <- "base"#"base" #"low" #"high"
-# for estimated value or 0.001 or 0.1 for lower and upper sens. anal.
-# also used for file name of SOM
+age <- "late" #"early", where "late" is the base case
 som_name <- "Nimpkish base"#"Nimpkish base" #"low msurv" # "high msurv" # for internal naming
 
 # Input Conditioning Model results
@@ -45,12 +44,6 @@ sim_samp <- sample(seq(1, length(report)), nsim)
 d <- salmonMSE:::get_CMdata(ERM@.MISC$CMfit)
 pars <- rstan::extract(ERM)
 
-# Take maturity average from the 5 most recent brood years (2020-2024)
-# Consider changing to earlier/longer period if recent ppns are less reliable
-matt <- sapply(report, getElement, "matt", simplify = "array") %>%
-  aperm(c(1, 2, 4, 3))
-matt_avg <- apply(matt[seq((d$Ldyr-4), d$Ldyr), , ,1], c(2,3), mean)
-# apply (matt_avg,1,median)
 
 
 ### Natural mortality - NOS ----
@@ -71,6 +64,8 @@ sim_samp_long <- sample(seq(1, length(report) * d$Ldyr), nsim*proyears)
 
 m1_sample <- df[sim_samp_long]
 #exp(-quantile(df[sim_samp_long], prob = c(0.25, 0.5, 0.75)))
+lwr25_ms <- exp(-quantile(df, prob = 0.25))
+upr25_ms <- exp(-quantile(df, prob = 0.75))
 
 
 # Alternative approach: making a parametric distribution from all years
@@ -84,8 +79,8 @@ if(msurv %in% c("low", "high")){
   filter(Age=='Age 1')
 
   # Transform percentage ER to logistic distribution before sampling
-  if(msurv == "low") s1_mu <- mean(qlogis(0.002))
-  if(msurv == "high") s1_mu <- mean(qlogis(0.01))
+  if(msurv == "low") s1_mu <- mean(qlogis(lwr25_ms)) #mean(qlogis(0.002))
+  if(msurv == "high") s1_mu <- mean(qlogis(upr25_ms)) #mean(qlogis(0.01))
   s1_sd <- sd(qlogis(exp(-df$'50%')))
 
   set.seed(234)
@@ -104,11 +99,58 @@ Mjuv_NOS[, 3, , ] <- M_CTC[3]
 Mjuv_NOS[, 4, , ] <- M_CTC[4]
 
 ### Maturity ----
+# Take maturity average from the 5 most recent brood years (2020-2024)
+# Consider changing to earlier/longer period if recent ppns are less reliable
+matt <- sapply(report, getElement, "matt", simplify = "array") %>%
+  aperm(c(1, 2, 4, 3))
+matt_avg <- apply(matt[seq((d$Ldyr-4), d$Ldyr), , ,1], c(2,3), mean)
+matt_early <- apply(matt[seq(5,9), , ,1], c(2,3), mean)
+# apply (matt_avg,1,median)
+
 # Assume average maturity
 p_mature <- array(0, c(nsim, maxage, proyears))
 p_mature[] <- matt_avg[, sim_samp] %>% t() %>%
   array(c(nsim, maxage,  proyears))
 
+if(age == "early"){
+  p_mature[] <- matt_early[, sim_samp] %>% t() %>%
+    array(c(nsim, maxage,  proyears))
+}
+if(FALSE){  # plot for sensitivity analysis on early age at maturity
+  (gAgeNimpkish <- salmonMSE:::CM_maturity(report, d, year1, r = d$r_matt, brood = FALSE, rs_names = rs_names) +
+    theme_bw() +
+    annotate(
+      "rect",
+      xmin = 2005, xmax = 2009,
+      ymin = 0, ymax = 1,
+      fill = "grey40",
+      color = NA,
+      alpha = 0.1
+    ) +
+    annotate(
+      "rect",
+      xmin = 2020, xmax = 2024,
+      ymin = 0, ymax = 1,
+      fill = "grey40",
+      color = NA,
+      alpha = 0.1
+    ) +theme(
+      panel.grid = element_blank()
+    ) +
+    geom_vline(xintercept = c(2005, 2009, 2020, 2024),
+               linetype = "dotted", colour="grey60") +
+    annotate(
+      "text",
+      x = 2005,
+      y = 1.02,
+      label = "Nimpkish River"
+      ) +
+     theme(
+       legend.position = "none"
+     )
+  )
+
+}
 matt.x <- apply(p_mature,2,mean)
 
 # matt_ppn <- NA
@@ -169,13 +211,49 @@ wt_mat <- matrix(exp(-wt), nsim, proyears)
 #   output = c("spawner")
 # )
 
+if(FALSE){ #Plot fo sensitivty analyses
+  df <- data.frame(wt = as.numeric(pars$wt) )
+  df$low <- as.numeric(pars$wt) * 0.75
+  df$high <- as.numeric(pars$wt) * 1.25
+  (gwtNimpkish <- ggplot(df, aes(x=wt)) +
+      geom_density(
+        aes(x = high),#, y = after_stat(density * scale_factor)),
+        colour = "#F8766D",
+        linewidth = 0.8,
+        fill = "#F8766D",
+        alpha = 0.1
+      ) +
+      geom_density(
+        aes(x = low),#, y = after_stat(density * scale_factor)),
+        colour = "#00BFC4",
+        linewidth = 0.8,
+        fill = "#00BFC4",
+        alpha = 0.1
+      ) +
+      geom_density(
+        aes(x = wt),#, y = after_stat(density * scale_factor)),
+        colour = "grey40",
+        linewidth = 0.8,
+        fill = "grey40",
+        alpha = 0.1
+      ) +
+      theme_bw() +
+      theme(
+        panel.grid = element_blank()
+      ) +
+      xlab("Annual deviations in egg-smolt relationship") +
+      labs(subtitle = "Nimpkish") +
+      coord_cartesian(xlim = c(-8, 8))
+  )
+
+}
+
 Bio <- new(
   "Bio",
   maxage = maxage,
   n_g = n_g,
   p_LHG = 1,
   p_mature = p_mature,#c(0,0,0,0,1),#matt.x, #p_mature,# Includes random variability
-  # Freshwater survival and pre-spawn M included in habitat object
   SRrel = "Ricker",
   kappa = kappa,# Includes random variability
   Smax = Smax,#median(Smax),#Smax,# Includes random variability
@@ -407,5 +485,5 @@ SOM <- new("SOM",
 # saveRDS(SOM, paste0("SOM/SOM_Nimpkish_", msurv, "_noTV_SimpleFecVul_TF_SingleAge_MedSRPars_NoEnroute_Newphitau.rds"))
 # saveRDS(SOM, paste0("SOM/SOM_Nimpkish_", msurv, "_noTV_SimpleFecVul_TF_MedSRPars_NoEnroute_Newphitau.rds"))
 # saveRDS(SOM, paste0("SOM/SOM_Nimpkish_", msurv, "_noTV.rds"))
-saveRDS(SOM, paste0("SOM/SOM_Nimpkish_", msurv, ".rds"))
-
+if(age == "late") saveRDS(SOM, paste0("SOM/SOM_Nimpkish_", msurv, ".rds"))
+if(age == "early") saveRDS(SOM, paste0("SOM/SOM_Nimpkish_", msurv, ".early.rds"))
