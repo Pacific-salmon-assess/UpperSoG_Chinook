@@ -18,7 +18,7 @@ get_OMtable <- function(pop, caption){
                    Parameter = col_character(),
                    Symbol = col_character(),
                    Values = col_character(),
-                   Class = col_character(),
+                   'Model component' = col_character(),
                    Source = col_character()
                  )) %>% rename(Value = Values)
 
@@ -26,7 +26,7 @@ get_OMtable <- function(pop, caption){
     subs <- list(
       fa = as_paragraph("f", as_sub("a")),
       ra = as_paragraph("r", as_sub("a")),
-      kappa = as_paragraph("κ"),
+      alpha = as_paragraph("α"),
       Smax = as_paragraph("S", as_sub("max")),
       sprespawn = as_paragraph("s", as_sub("prespawn")),
       M = as_paragraph("M (vector at age)"),

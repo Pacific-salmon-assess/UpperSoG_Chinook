@@ -1,6 +1,9 @@
 ---
 title: "Appendix B: Outputs for conditioning model - Quinsam/Campbell"
-output: word_document
+output:
+  word_document: default
+  html_document:
+    df_print: paged
 date: "2026-09-03"
 ---
 <!--CH: repeat for Adam, Salmon, and Nimpkish-->
@@ -136,18 +139,31 @@ salmonMSE:::CM_trace(ERM, pars_vul)
 ```{r trace-var, fig.cap="Figure B3. Wormplots of variance parameters from MCMC iterations after thinning and warmup.", dpi = 800}
 pars_var <- c("lnE_sd", "wt_sd", "wto_sd", "fanomalyPT_sd", "fanomalyT_sd", "sd_matt")
 salmonMSE:::CM_trace(ERM, pars_var)
+
 ```
 
 ```{r pairs-cr, fig.cap="Figure B4. Marginal posterior distributions and correlations of productivity parameters, scaling parameters and the log-posterior (from MCMC iterations after thinning and warmup).", dpi = 800}
-salmonMSE:::CM_pairs(ERM, pars_core)
+pars_cor <- c("cr", "log_smax", "moadd", "log_FbasePT", "log_FbaseT", "lp")
+g <- salmonMSE:::CM_pairs(ERM, pars_cor)
+g
+ggsave(here::here("figures", "parsvar_qc1.png"), g)
+
 ```
 
 ```{r pairs-vul, fig.cap="Figure B5. Marginal posterior distributions and correlations for fishery vulnerability at age parameters.", dpi = 800}
-CM_pairs(ERM, pars_vul)
+pars_vul <- c("^logit_vul")
+g <- CM_pairs(ERM, pars_vul)
+g
+ggsave(here::here("figures", "parsvar_qc2.png"), g)
+
 ```
 
 ```{r pairs-var, fig.cap="Figure B6. Marginal posterior distributions and correlations of variance parameters.", dpi = 800}
-CM_pairs(ERM, pars_var)
+pars_var <- c("lnE_sd", "wt_sd", "wto_sd", "fanomalyPT_sd", "fanomalyT_sd", "sd_matt")
+g <- CM_pairs(ERM, pars_var)
+g
+ggsave(here::here("figures", "parsvar_qc3.png"), g)
+
 ```
 
 ```{r wt, fig.cap="Figure B7. Posterior estimates of egg mortality deviates from the stock-recruit relationship (medians and 95% prediction interval).", dpi = 800}

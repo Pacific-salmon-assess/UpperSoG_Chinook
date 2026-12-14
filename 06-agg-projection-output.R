@@ -15,14 +15,17 @@ library(ggplot2)
 #source("92-decision-table-plots.R") #for alternative version of decision tables
 
 save.files <- TRUE
-scenario <- "base"
+scenario <- "late"
 # "low", "base", "high" for scenarios of 1st year M at sea
 # "utlow", "uthigh" for scenarios of low and high terminarl F
+# "late" for scenario of late age-at-maturity for Nimpkish, Salmon, and Adam
+#  Note, "early" is the base case
 
 if (scenario !="base") {file_suffix <- scenario} else {file_suffix <- ""}
-if(scenario == "low" | scenario == "utlow") ms.lab <- "(a)"
-if(scenario == "base") ms.lab <- "(b)"
-if(scenario == "high" | scenario == "uthigh") ms.lab <- "(c)"
+if (scenario == "low" | scenario == "utlow" | scenario == "late") ms.lab <- "(a)"
+if (scenario == "base") ms.lab <- "(b)"
+if (scenario == "high" | scenario == "uthigh") ms.lab <- "(c)"
+if (scenario == "uthigh") ms.lab <- "(c)"
 
 folder_path <- "figures/SMSE/Aggregate"
 
@@ -62,8 +65,17 @@ if(pop == "Adam") {
 # scenario_unique <- unique(gr$Option_name) # Represented by individual table
 
 SMSE_list <- lapply(gr$n, function(i) {
-  SMSE <- readRDS(file.path("SMSE", pop, paste0(pop, i, file_suffix, ".rds")))
-
+  if(scenario != "late"){
+    SMSE <- readRDS(file.path("SMSE", pop, paste0(pop, i, file_suffix, ".rds")))
+  }
+  if(scenario == "late"){ #only use late ages for Nimpkish, Adam and Salmon
+    if(pop == "QC") {
+      SMSE <- readRDS(file.path("SMSE", pop, paste0(pop, i,".rds")))
+    }
+    if(pop != "QC") {
+      SMSE <- readRDS(file.path("SMSE", pop, paste0(pop, i, file_suffix, ".rds")))
+    }
+  }
   # Update PNI = 1 when there is no brood & pHOS = 0
   Brood <- SMSE@HOB[,,5,] + SMSE@NOB[,,5,]
   # Brood is age-selective. Take age-5s for purposes of setting PNI to 1
@@ -503,7 +515,7 @@ g <- val_sim_tot %>%
   select(u_preterminal, n_yearling, median, n) %>%
   rename(value = median)
 
-if(scenario == "base" | scenario == "utlow" | scenario == "uthigh"){
+if(scenario %in% c("base", "utlow", "uthigh", "late") ){
   g <- g %>%
     mutate(value = ifelse(value <= 5000, "0-5,000",
                           ifelse(value > 5000 & value < 10000, "5,001-10,000",
@@ -578,7 +590,7 @@ g <- val_sim_nat %>%
   select(u_preterminal, n_yearling, median, n) %>%
   rename(value = median)
 
-if(scenario == "base" | scenario == "utlow" | scenario == "uthigh"){
+if(scenario %in% c("base", "utlow", "uthigh", "late") ){
   g <- g %>%
     mutate(value = ifelse(value <= 2000, "0-2,000",
                           ifelse(value > 2000 & value <= 4000, "2,001-4,000",
@@ -731,7 +743,7 @@ g <- val_sim_tot %>%
   select(u_preterminal, n_yearling, median, n) %>%
   rename(value = median)
 
-if(scenario == "base" | scenario == "utlow" | scenario == "uthigh") {
+if(scenario %in% c("base", "utlow", "uthigh", "late") ){
   g <- g %>%
     mutate(value = ifelse(value < 5000, "0-5,000",
                           ifelse(value >= 5000 & value <= 10000, "5,001-10,000",
@@ -808,7 +820,7 @@ g <- val_sim_tot %>%
   select(u_preterminal, n_yearling, median, n) %>%
   rename(value = median)
 
-if(scenario == "base" | scenario == "utlow" | scenario == "uthigh") {
+if(scenario %in% c("base", "utlow", "uthigh", "late") ){
   g <- g %>%
     mutate(value = ifelse(value <= 2000, "0-2,000",
                           ifelse(value > 2000 & value <= 4000, "2,001-4,000",
@@ -888,7 +900,7 @@ g <- val_sim_tot %>%
   select(u_preterminal, n_yearling, median, n) %>%
   rename(value = median)
 
-if(scenario == "base" | scenario == "utlow" | scenario == "uthigh") {
+if(scenario %in% c("base", "utlow", "uthigh", "late") ){
   g <-  g %>%
     mutate(value = ifelse(value <= 1000, "0-1,000",
                           ifelse(value > 1000 & value <= 2000, "1,001-2,000",
@@ -970,7 +982,7 @@ g <- val_sim_tot %>%
   select(u_preterminal, n_yearling, median, n) %>%
   rename(value = median)
 
-if(scenario == "base" | scenario == "utlow" | scenario == "uthigh") {
+if(scenario %in% c("base", "utlow", "uthigh", "late") ){
   g <- g %>%
     mutate(value = ifelse(value <= 1500, "0-1,500",
                           ifelse(value > 1500 & value <= 3000, "1,501-3,000",
@@ -1050,7 +1062,7 @@ g <- val_sim_tot %>%
   select(u_preterminal, n_yearling, median, n) %>%
   rename(value = median)
 
-if(scenario == "base" | scenario == "utlow" | scenario == "uthigh") {
+if(scenario %in% c("base", "utlow", "uthigh", "late") ){
   g <- g %>%
     mutate(value = ifelse(value < 2000, "0-2,000",
                           ifelse(value >= 2000 & value <= 4000, "2,001-4,000",
@@ -1129,7 +1141,7 @@ g <- val_sim_tot %>%
   select(u_preterminal, n_yearling, median, n) %>%
   rename(value = median)
 
-if(scenario == "base" | scenario == "utlow" | scenario == "uthigh") {
+if(scenario %in% c("base", "utlow", "uthigh", "late") ){
   g <- g %>%
     mutate(value = ifelse(value <= 500, "0-500",
                           ifelse(value > 500 & value <= 1000, "501-1,000",
@@ -1549,7 +1561,7 @@ gto5_ms <- plot_tradeoff(
     plot.margin = margin(t = 25, r=10, b = 10, l = 10)
   )
 
-if(scenario == "low"|scenario == "base" | scenario == "utlow"){
+if(scenario %in% c("low", "base", "utlow", "uthigh", "late") ){
   gto5_ms <- gto5_ms + theme(legend.position = "none")
 }
 if(scenario == "high"|scenario == "base"){
@@ -1718,5 +1730,28 @@ if (all( vapply(
 
   ggsave(file.path("figures", "SMSE", "Aggregate", "gto5_Agg_ut.png"),
          gto5_ms_comb, height = 4, width = 10)
+
+}
+
+# Late and early(base) age-at-maturities
+if (all( vapply(
+  c("gto1_ms_late", "gto1_ms_base"), exists, logical(1)))
+) {
+  gto1_ms_comb <- gto1_ms_late + gto1_ms_base
+  gto1_ms_comb
+
+  ggsave(file.path("figures", "SMSE", "Aggregate", "gto1_Agg_age.png"),
+         gto1_ms_comb, height = 4, width = 8)
+
+}
+
+if (all( vapply(
+  c("gto5_ms_late", "gto5_ms_base"), exists, logical(1)))
+) {
+  gto5_ms_comb <- gto5_ms_late + gto5_ms_base
+  gto5_ms_comb
+
+  ggsave(file.path("figures", "SMSE", "Aggregate", "gto5_Agg_age.png"),
+         gto5_ms_comb, height = 4, width = 8)
 
 }

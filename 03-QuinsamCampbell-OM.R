@@ -36,8 +36,10 @@ proyears <- 30
 n_g <- 1
 year1 <- 1984 # from conditioning model
 msurv <- "base"#"base" #"low" #"high"
-# for estimated value or 0.001 or 0.1 for lower and upper sens. anal.
+# for estimated mean at 25th and 75th percentiles
 # also used for file name of SOM
+wtdev <- "base" #"low", "high"
+# for magnitude of deviations from egg-smolt relationship (0.75x and 1.25x)
 som_name <- "QC base" #"QC base" #"QC low msurv" # "QC high msurv" # for internal naming
 
 # Input Conditioning Model results
@@ -284,6 +286,8 @@ kappa <- as.numeric(exp(pars$log_cr[sim_samp]))
 
 wt <- pars$wt
 wt <- wt[sim_samp_long]
+if("wtdev" == "low"){ wt <- pars$wt[sim_samp_long] * 0.75 }
+if("wtdev" == "high"){ wt <- pars$wt[sim_samp_long] * 1.25 }
 wt_mat <- matrix(exp(-wt), nsim, proyears)
 
 # # Alternative method preserves correlatoin among parameter samples
@@ -671,5 +675,6 @@ SOM <- new("SOM",
            Hatchery = Hatchery,
            Harvest = Harvest,
            Historical = Historical)
-saveRDS(SOM, paste0("SOM/SOM_QC_", msurv,".rds"))
-
+if(wtdev == "base") {saveRDS(SOM, paste0("SOM/SOM_QC_", msurv,".rds"))}
+if(wtdev == "low") {saveRDS(SOM, paste0("SOM/SOM_QC_wtlow.rds"))}
+if(wtdev == "high") {saveRDS(SOM, paste0("SOM/SOM_QC_wthigh.rds"))}

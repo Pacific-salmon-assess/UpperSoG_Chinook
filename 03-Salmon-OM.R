@@ -33,7 +33,11 @@ proyears <- 30#100 #For single age-at-maturity use 100 years
 n_g <- 1
 year1 <- 2002 # from conditioning model
 msurv <- "base"#"base" #"low" #"high"
-age <- "late" #"early", where "late" is the base case
+# for estimated mean at 25th and 75th percentiles
+# also used for file name of SOM
+wtdev <- "base" #"low", "high"
+# for magnitude of deviations from egg-smolt relationship (0.75x and 1.25x)
+age <- "early" #"late", where "early" is the base case
 som_name <- "Salmon base"#"Salmon base" #"low msurv" # "high msurv" # for internal naming
 
 # Input Conditioning Model results
@@ -62,8 +66,8 @@ set.seed(23)
 sim_samp_long <- sample(seq(1, length(report) * d$Ldyr), nsim*proyears)
 m1_sample <- df[sim_samp_long]
 exp(-quantile(df[sim_samp_long], prob = c(0.25, 0.5, 0.75)))
-lwr25_ms <- exp(-quantile(df, prob = 0.25))
-upr25_ms <- exp(-quantile(df, prob = 0.75))
+upr25_ms <- exp(-quantile(df, prob = 0.25))# This actually upper (25th)
+lwr25_ms <- exp(-quantile(df, prob = 0.75))# This actually low (75th)
 
 # Alternative approach: making a parametric distribution from all years
 if(msurv %in% c("low", "high")){
@@ -186,7 +190,8 @@ kappa <- as.numeric(exp(pars$log_cr[sim_samp]))
 # wt <- pars$wt[sim_samp,]
 wt <- pars$wt
 wt <- wt[sim_samp_long]
-length(wt)
+if("wtdev" == "low"){ wt <- pars$wt[sim_samp_long] * 0.75 }
+if("wtdev" == "high"){ wt <- pars$wt[sim_samp_long] * 1.25 }
 wt_mat <- matrix(exp(-wt), nsim, proyears)
 
 # # Use these phi and tau values when I change Mjuv, fec, p_mature
@@ -483,5 +488,9 @@ SOM <- new("SOM",
 # saveRDS(SOM, paste0("SOM/SOM_Salmon_", msurv, "_noTV_SimpleFecVul_TF_SingleAge_MedSRPars_NoEnroute_Newphitau.rds"))
 # saveRDS(SOM, paste0("SOM/SOM_Salmon_", msurv, "_noTV_SimpleFecVul_TF_MedSRPars_NoEnroute_Newphitau.rds"))
 # saveRDS(SOM, paste0("SOM/SOM_Salmon_", msurv, "_noTV.rds"))
-if(age == "late") saveRDS(SOM, paste0("SOM/SOM_Salmon_", msurv, ".rds"))
-if(age == "early") saveRDS(SOM, paste0("SOM/SOM_Salmon_", msurv, ".early.rds"))
+
+if(age == "early") saveRDS(SOM, paste0("SOM/SOM_Salmon_", msurv, ".rds"))
+if(age == "late") saveRDS(SOM, paste0("SOM/SOM_Salmon_", msurv, "_late.rds"))
+
+# if(wtdev == "low") saveRDS(SOM, paste0("SOM/SOM_Salmon_wtlow.rds"))
+# if(wtdev == "high") saveRDS(SOM, paste0("SOM/SOM_Salmon_wthigh.rds"))
