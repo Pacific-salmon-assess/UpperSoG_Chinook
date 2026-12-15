@@ -24,7 +24,11 @@ library(salmonMSE)
 library(tidyverse)
 library(here)
 library(flextable)
-theme_set(theme_bw())
+library(patchwork)
+library(grid)
+theme_set(theme_bw() +
+            theme(panel.grid = element_blank())
+          )
 
 prod <- "base"
 
@@ -174,4 +178,278 @@ for (pop in c("QC", "Adam", "Salmon", "Nimpkish")){
 }
 
 
+# Plot Priors and PosteriorS together
 
+# Choose these variable to plot
+vars <-  c("log_cr",
+           "log_smax",
+           # "moadd",  #no prior on this
+           # "log_FbasePT", # prior is specified by sd below
+           # "log_FbaseT", # prior is specified by sd below
+           "logit_vulPT", #sd 1.75 x3
+           "logit_vulT",#sd 1.75 x3
+           # "lnE_sd", # This is fixed at 0.1
+           "sd_matt", # sd of mat by age x 3
+           "wt_sd", #egg-smolt dsd
+           "wto_sd", #sig age2 mort
+           "fanomalyPT_sd",
+           "fanomalyT_sd")
+inc_warmup <-  FALSE
+
+for (pop in c("QC", "Adam", "Salmon", "Nimpkish")){
+  samp <- get(paste0("ERM_", pop))
+  d <- salmonMSE:::get_CMdata(samp@.MISC$CMfit)
+
+  # Get posterior estimates
+  val <- lapply(1:samp@sim$chains, function(i) {
+    x <- samp@sim$samples[[i]]
+    vars_regex <- paste0(vars, collapse = "|")
+
+    x_pars <- x[grepl(vars_regex, names(x))] %>%
+      bind_cols()
+
+    if (nrow(x_pars)) {
+
+      if (inc_warmup) {
+        warmup <- 1
+      } else {
+        warmup <- samp@stan_args[[i]]$warmup
+      }
+      thin <- samp@stan_args[[i]]$thin
+      iter <- samp@stan_args[[i]]$iter
+
+      it <- data.frame(iter = seq(1, iter, by = thin))
+      it$n <- 1:nrow(it)
+
+      x_pars[it$n[it$iter > warmup], ]
+    } else {
+      data.frame()
+    }
+
+  }) %>%
+    bind_rows()
+
+  # Plot posteriors of parameters with priors
+  (g_alpha <- ggplot(val, aes(x = log_cr)) +
+      geom_histogram(aes(y = after_stat(density)),
+                     fill = "grey40",
+                     colour = "black") +
+      stat_function(fun = dnorm,
+                    args = list(mean = d$cr_mu, sd = d$cr_sd),
+                    linewidth = 1) +
+      labs(x = "x", y = "Density") +
+      xlab("alpha (productivity)") +
+      theme(axis.title.y = element_blank())
+  )
+
+  if(pop == "QC"){
+    g_alpha <- g_alpha +
+      xlim(0,2)
+  }
+
+  (g_smax <- ggplot(val, aes(x = log_smax)) +
+      geom_histogram(aes(y = after_stat(density)),
+                     fill = "grey40",
+                     colour = "black") +
+      stat_function(fun = dnorm,
+                    args = list(mean = d$smax_mu, sd = d$smax_sd),
+                    linewidth = 1) +
+      labs(x = "x", y = "Density") +
+      xlab("Smax") +
+      theme(axis.title.y = element_blank())
+  )
+
+  (g_vulPT1 <- ggplot(val, aes(x = `logit_vulPT[1]`)) +
+      geom_histogram(aes(y = after_stat(density)),
+                     fill = "grey40",
+                     colour = "black") +
+      stat_function(fun = dnorm,
+                    args = list(mean = qlogis(d$bvulPT[2]), sd = 1.75),
+                    linewidth = 1) +
+      labs(x = "x", y = "Density") +
+      xlab("Logit-vulnerability to\npre-terminal fisheries (age 2)") +
+      theme(axis.title.y = element_blank())
+  )
+
+  (g_vulPT2 <- ggplot(val, aes(x = `logit_vulPT[2]`)) +
+      geom_histogram(aes(y = after_stat(density)),
+                     fill = "grey40",
+                     colour = "black") +
+      stat_function(fun = dnorm,
+                    args = list(mean = qlogis(d$bvulPT[3]), sd = 1.75),
+                    linewidth = 1) +
+      labs(x = "x", y = "Density") +
+      xlab("Logit-vulnerability to\npre-terminal fisheries (age 3)") +
+      theme(axis.title.y = element_blank()) #+
+      # xlim(-1.5,-1)
+  )
+
+  (g_vulPT3 <- ggplot(val, aes(x = `logit_vulPT[3]`)) +
+      geom_histogram(aes(y = after_stat(density)),
+                     fill = "grey40",
+                     colour = "black") +
+      stat_function(fun = dnorm,
+                    args = list(mean = qlogis(d$bvulPT[4]), sd = 1.75),
+                    linewidth = 1) +
+      labs(x = "x", y = "Density") +
+      xlab("Logit-vulnerability to\nterminal fisheries (age 4)") +
+      theme(axis.title.y = element_blank())
+  )
+
+  if(pop != "Adam"){ #Terminal ER not estimated for Adam River
+    (g_vulT1 <- ggplot(val, aes(x = `logit_vulT[1]`)) +
+       geom_histogram(aes(y = after_stat(density)),
+                      fill = "grey40",
+                      colour = "black") +
+       stat_function(fun = dnorm,
+                     args = list(mean = qlogis(d$bvulT[2]), sd = 1.75),
+                     linewidth = 1) +
+       labs(x = "x", y = "Density") +
+       xlab("Logit-vulnerability to\nterminal fisheries (age 2)") +
+       theme(axis.title.y = element_blank())
+    )
+
+    (g_vulT2 <- ggplot(val, aes(x = `logit_vulT[2]`)) +
+        geom_histogram(aes(y = after_stat(density)),
+                       fill = "grey40",
+                       colour = "black") +
+        stat_function(fun = dnorm,
+                      args = list(mean = qlogis(d$bvulT[3]), sd = 1.75),
+                      linewidth = 1) +
+        labs(x = "x", y = "Density") +
+        xlab("Logit-vulnerability to\nterminal fisheries (age 3)") +
+        theme(axis.title.y = element_blank())
+    )
+
+    (g_vulT3 <- ggplot(val, aes(x = `logit_vulT[3]`)) +
+        geom_histogram(aes(y = after_stat(density)),
+                       fill = "grey40",
+                       colour = "black") +
+        stat_function(fun = dnorm,
+                      args = list(mean = qlogis(d$bvulT[4]), sd = 1.75),
+                      linewidth = 1) +
+        labs(x = "x", y = "Density") +
+        xlab("Logit-vulnerability to\nterminal fisheries (age 4)") +
+        theme(axis.title.y = element_blank())
+    )
+  }
+
+  (g_sdmatt1 <- ggplot(val, aes(x = `sd_matt[1]`)) +
+      geom_histogram(aes(y = after_stat(density)),
+                     fill = "grey40",
+                     colour = "black") +
+      stat_function(fun = dgamma,
+                    args = list(shape = 2, rate = 5),
+                    linewidth = 1) +
+      labs(x = "x", y = "Density") +
+      xlab("Standard deviation in\nproportion mature at age 2") +
+      theme(axis.title.y = element_blank())
+  )
+
+  (g_sdmatt2 <- ggplot(val, aes(x = `sd_matt[2]`)) +
+      geom_histogram(aes(y = after_stat(density)),
+                     fill = "grey40",
+                     colour = "black") +
+      stat_function(fun = dgamma,
+                    args = list(shape = 2, rate = 5),
+                    linewidth = 1) +
+      labs(x = "x", y = "Density") +
+      xlab("Standard deviation in\nproportion mature at age 3") +
+      theme(axis.title.y = element_blank())
+  )
+
+  (g_sdmatt3 <- ggplot(val, aes(x = `sd_matt[3]`)) +
+      geom_histogram(aes(y = after_stat(density)),
+                     fill = "grey40",
+                     colour = "black") +
+      stat_function(fun = dgamma,
+                    args = list(shape = 2, rate = 5),
+                    linewidth = 1) +
+      labs(x = "x", y = "Density") +
+      xlab("Standard deviation in\nproportion mature at age 4") +
+      theme(axis.title.y = element_blank())
+  )
+
+  (g_wtsd <- ggplot(val, aes(x = wt_sd)) +
+      geom_histogram(aes(y = after_stat(density)),
+                     fill = "grey40",
+                     colour = "black") +
+      stat_function(fun = dgamma,
+                    args = list(shape = 2, rate = 5),
+                    linewidth = 1) +
+      labs(x = "x", y = "Density") +
+      xlab("Standard deviation in process\nerrors in egg-smolt relationship") +
+      theme(axis.title.y = element_blank())
+  )
+
+  (g_wtosd <- ggplot(val, aes(x = wto_sd)) +
+      geom_histogram(aes(y = after_stat(density)),
+                     fill = "grey40",
+                     colour = "black") +
+      stat_function(fun = dgamma,
+                    args = list(shape = 2, rate = 5),
+                    linewidth = 1) +
+      labs(x = "x", y = "Density") +
+      xlab("Standard deviation in interannual\nvariability in marine mortality to age-2") +
+      theme(axis.title.y = element_blank())
+  )
+
+  (g_fanomalyPTsd <- ggplot(val, aes(x = fanomalyPT_sd)) +
+      geom_histogram(aes(y = after_stat(density)),
+                     fill = "grey40",
+                     colour = "black") +
+      stat_function(fun = dgamma,
+                    args = list(shape = 2, rate = 5),
+                    linewidth = 1) +
+      labs(x = "x", y = "Density") +
+      xlab("Standard deviation in interannual\nvariability in pre-terminal fishing mortality") +
+      theme(axis.title.y = element_blank())
+  )
+
+  if(pop != "Adam"){ #Terminal ER not estimated for Adam River
+    (g_fanomalyTsd <- ggplot(val, aes(x = fanomalyT_sd)) +
+       geom_histogram(aes(y = after_stat(density)),
+                      fill = "grey40",
+                      colour = "black") +
+       stat_function(fun = dgamma,
+                     args = list(shape = 2, rate = 5),
+                     linewidth = 1) +
+       labs(x = "x", y = "Density") +
+       xlab("Standard deviation in interannual\nvariability in terminal fishing mortality") +
+       theme(axis.title.y = element_blank())
+    )
+  }
+
+  if(pop != "Adam"){
+    plots <- list(g_alpha, g_smax, g_vulPT1, g_vulPT2,
+                  g_vulPT3, g_vulT1, g_vulT2, g_vulT3,
+                  g_sdmatt1, g_sdmatt2, g_sdmatt3, g_wtsd,
+                  g_wtosd, g_fanomalyPTsd, g_fanomalyTsd )
+    # Add a blank 16th panel
+    plots[[16]] <- plot_spacer()
+
+    # Arrange in a 4 x 4 grid
+    gComb <- wrap_plots(plots, ncol = 4, nrow = 4)
+  }
+  if(pop == "Adam"){
+    plots <- list(g_alpha, g_smax, g_vulPT1, g_vulPT2,
+                  g_vulPT3,
+                  g_sdmatt1, g_sdmatt2, g_sdmatt3, g_wtsd,
+                  g_wtosd, g_fanomalyPTsd )
+    # Add a blank 12th panel
+    plots[[12]] <- plot_spacer()
+
+    # Arrange in a 4 x 3 grid
+    gComb <- wrap_plots(plots, ncol = 3, nrow = 4)
+  }
+
+  # Add an outer y-axis label
+  ylabel <- wrap_elements(
+    full = textGrob("Density", rot = 90)
+  )
+  # Combine
+  gComb <- ylabel + gComb + plot_layout(widths = c(0.01, 1))
+
+  ggsave(here("figures", "CM", paste0("PriorPostMat", pop, ".png")), gComb, height = 10, width = 12)
+
+}

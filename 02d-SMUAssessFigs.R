@@ -309,6 +309,7 @@ USR_SMU[2] <- (quantile(med_ret_df, prob=0.25) ) * (1-Umsy_full$upr) * 0.85 +
 USR_SMU[3] <- (quantile(med_ret_df, prob=0.75) ) * (1-Umsy_full$lwr) * 0.85 +
   Natpop_USR$upr * 0.85
 
+
 QC_UB <- NA
 QC_UB[1] <- (median(med_ret_df)) * (1 - Umsy_full$mid) * 0.85
 QC_UB[2] <- (quantile(med_ret_df, prob=0.25) ) * (1-Umsy_full$upr) * 0.85

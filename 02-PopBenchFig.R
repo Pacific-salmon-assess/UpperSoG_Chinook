@@ -421,7 +421,7 @@ for (pop in c("Adam", "Salmon", "Woss", "QC")){
     annotate( "text",  x = -Inf, y = Inf,
               # label = "b",
               # hjust = -1, vjust = 1.8)
-              label = ifelse(pop =="Adam", "f", "i"),
+              label = ifelse(pop =="Adam", "e", "i"),
               hjust = -1, vjust = 1.8, size = 6, fontface = "bold")
   if(pop == "QC"){
     g6 <- Spawners_q %>%
@@ -437,11 +437,27 @@ for (pop in c("Adam", "Salmon", "Woss", "QC")){
       #                           na.rm=T))) +#c(0,8000)) +#c(0,3000)) +# c(0,800))
       ylab("Spawners") +
       theme(legend.position = "none") +
+      theme(panel.grid = element_blank()) +
       annotate( "text",  x = -Inf, y = Inf,
                 # label = "b",
                 # hjust = -1, vjust = 1.8)
                 label = "i",
                 hjust = -1, vjust = 1.8, size = 6, fontface = "bold")
+
+    if (file.exists("tables/USR.base.csv")) {
+      UB_QC <- read.csv("tables/USR_QC.base.csv")
+      # RR_QC <- read.csv("tables/R-OUT_SMU_ref-pt_values_eq-trade-off.base.csv")
+      g6 <- g6 +
+        geom_hline(yintercept = UB_QC$x[1], col = "chartreuse4") +
+        annotate(
+          "rect",
+          xmin = year1, xmax = 2024,
+          ymin = UB_QC$x[2], ymax = UB_QC$x[3],
+          fill = "chartreuse4",
+          color = NA,
+          alpha = 0.1
+        )
+    }
 
   }
   # gNew <- g6
@@ -512,7 +528,7 @@ for (pop in c("Adam", "Salmon", "Woss", "QC")){
              label=c(round (median(UMSY_avg),2)), size=2) +
     ylim(0,1) +
     annotate( "text",  x = -Inf, y = Inf,
-              label = ifelse(pop =="Adam", "g", "j"),
+              label = ifelse(pop =="Adam", "f", "j"),
               hjust = -1, vjust = 1.8, size = 6, fontface = "bold")
 
 if(pop=="QC"){
@@ -528,9 +544,26 @@ if(pop=="QC"){
     ylab("Exploitation rate (AEQ)") +
     ylim(0,1) +
     theme(legend.position = "none") +
+    theme(panel.grid = element_blank()) +
     annotate( "text",  x = -Inf, y = Inf,
               label = ifelse(pop =="Adam", "g", "j"),
               hjust = -1, vjust = 1.8, size = 6, fontface = "bold")
+
+  if (file.exists("tables/R-OUT_SMU_ref-pt_values_eq-trade-off.base.csv")) {
+    RR_QC <- read.csv("tables/R-OUT_SMU_ref-pt_values_eq-trade-off.base.csv")
+    RR_QC <- RR_QC %>% filter(variable == "Umsy")
+    gUMSY <- gUMSY +
+      geom_hline(yintercept = RR_QC$mid, col = "grey40") +
+      annotate(
+        "rect",
+        xmin = year1, xmax = 2024,
+        ymin = RR_QC$lwr, ymax = RR_QC$upr,
+        fill = "grey40",
+        color = NA,
+        alpha = 0.1
+      )
+  }
+
 
 }
   gUMSY
@@ -994,21 +1027,22 @@ for (pop in c("Adam", "Salmon", "Woss", "QC")){
   }
 
   if(pop == "Adam"){
-    gCM2 <- (gERPT + plot_spacer())/
-      (gSp + gU) +
-      plot_layout(heights = c(1,1))
+    gCM2 <- (gSp + gU)
   }
 
-  gCM3 <- (gSp + gU)/
-    plot_spacer() +
-    plot_layout(heights = c(1, 1))
+  gCM3 <- (gSp + gU)#/
+    # plot_spacer() +
+    # plot_layout(heights = c(1, 1))
 
 
   if(write_figures) ggsave(paste0(folder_path, pop, "_gCM1.png"), gCM1, height = 7, width = 10)
 
-  if(write_figures) ggsave(paste0(folder_path, pop, "_gCM2.png"), gCM2, height = 7, width = 10)
+  if(write_figures) {
+    if(pop != "Adam") ggsave(paste0(folder_path, pop, "_gCM2.png"), gCM2, height = 7, width = 10)
+    if(pop == "Adam") ggsave(paste0(folder_path, pop, "_gCM2.png"), gCM2, height = 4, width = 10)
+  }
 
-  if(!pop %in% c("Adam") & write_figures == TRUE) ggsave(paste0(folder_path, pop, "_gCM3.png"), gCM3, height = 7, width = 10)
+  if(!pop %in% c("Adam") & write_figures == TRUE) ggsave(paste0(folder_path, pop, "_gCM3.png"), gCM3, height = 4, width = 10)
 
 }
 
